@@ -129,3 +129,9 @@ Backend, sinkronisasi, banyak kasir aktif bersama, akun online, stok, supplier, 
 - Kategori awal mencakup Rokok. Kode produk baru otomatis dari singkatan kategori dan produk, contoh `RKK-SMPR`; benturan memakai suffix unik. Produk lama mempertahankan identitasnya.
 - Satuan memiliki pilihan retail yang bisa dicari seperti kategori; kasir dapat mengetik satuan sendiri. Produk custom juga dapat memilih kategori/satuan dan menyimpannya bersama checkout berhasil.
 - Barcode otomatis mengikuti kode produk final dan tersedia sebagai visual CODE128. Barcode kemasan dapat diisi manual; ini tidak mengganti kode produk.
+
+## Cetak barcode produk
+
+Katalog menyediakan cetak label produk berisi nama, harga/satuan, CODE128 serta nilai barcode. Jumlah 1–20 per pengiriman. Gunakan barcode tersimpan atau kode produk untuk data lama tanpa barcode. Konflik identitas dan barcode yang tidak cukup lebar pada printer ditolak. Target thermal 58 mm/384 dot Bluetooth Classic SPP ESC/POS, mengikuti pairing Android. Cetak tidak mengubah katalog, transaksi maupun kasbon. Kegagalan dapat menghasilkan cetak sebagian; pengguna memeriksa kertas sebelum mengulang. Dukungan model dan keterbacaan fisik perlu pengujian perangkat.
+
+Cetak beberapa produk tersedia melalui **Produk → Cetak barcode banyak produk**. Cari dan pilih produk, isi jumlah 1–20 per produk, maksimal total 100 label. Pencarian tidak menghapus pilihan. Semua label dan identitas barcode divalidasi sebelum pengiriman pertama. Produk dikirim berurutan; kegagalan menghentikan antrean dan menyebutkan produk serta jumlah label sebelumnya yang sudah dikirim. Periksa hasil sebagian sebelum mengulang. Pilihan/jumlah label tidak disimpan ke katalog atau transaksi.

@@ -6,6 +6,7 @@ import type {Product} from '../domain/types';
 import {Button, Card, CurrencyField, Empty, Field, Page, Sheet, showError, ui} from './shared';
 import {OptionField} from './OptionField';
 import {ProductFiles} from './ProductFiles';
+import {ProductBarcodePrint} from './ProductBarcodePrint';
 import {Barcode} from './Barcode';
 
 function ProductForm({store,product,onClose,onSaved}:{store:Store;product:Product|null;onClose:()=>void;onSaved:()=>void}) {
@@ -46,13 +47,15 @@ function ProductForm({store,product,onClose,onSaved}:{store:Store;product:Produc
   </Page></Sheet>;
 }
 export function Catalog({store,onChanged}:{store:Store;onChanged:()=>void}) {
-  const [search,setSearch]=useState(''),[all,setAll]=useState(false),[form,setForm]=useState<Product|null|undefined>();
+  const [search,setSearch]=useState(''),[all,setAll]=useState(false),[form,setForm]=useState<Product|null|undefined>(),[printProduct,setPrintProduct]=useState<Product>(),[batchPrint,setBatchPrint]=useState(false);
   const products=store.products(search,all);
   return <View style={ui.fill}>
     <FlatList data={products} keyExtractor={p=>p.id} keyboardShouldPersistTaps="handled" contentContainerStyle={ui.page}
-      ListHeaderComponent={<View style={{gap:14}}><View style={ui.between}><Text style={ui.title}>Produk</Text><Button icon="plus" title="Tambah produk" onPress={()=>setForm(null)} /></View><ProductFiles store={store} onChanged={onChanged} /><Field label="Cari produk" value={search} onChangeText={setSearch} placeholder="Nama, kode, atau barcode" /><View style={ui.between}><Text style={ui.muted}>Tampilkan produk nonaktif</Text><Switch accessibilityLabel="Tampilkan produk nonaktif" value={all} onValueChange={setAll} /></View></View>}
+      ListHeaderComponent={<View style={{gap:14}}><View style={ui.between}><Text style={ui.title}>Produk</Text><Button icon="plus" title="Tambah produk" onPress={()=>setForm(null)} /></View><ProductFiles store={store} onChanged={onChanged} /><Button icon="printer" title="Cetak barcode banyak produk" variant="secondary" onPress={()=>setBatchPrint(true)} /><Field label="Cari produk" value={search} onChangeText={setSearch} placeholder="Nama, kode, atau barcode" /><View style={ui.between}><Text style={ui.muted}>Tampilkan produk nonaktif</Text><Switch accessibilityLabel="Tampilkan produk nonaktif" value={all} onValueChange={setAll} /></View></View>}
       ListEmptyComponent={<Empty title={search ? 'Produk tidak ditemukan' : 'Belum ada produk'} body="Tambahkan produk di sini atau masukkan produk custom saat transaksi." />}
-      renderItem={({item:p})=><Card><View style={ui.between}><Text style={[ui.heading,ui.fill]}>{p.name}</Text><Text style={ui.price}>{rupiah(p.price)}</Text></View><Text style={ui.muted}>{p.code} · {p.category} · {p.unit}{p.active ? '' : ' · Nonaktif'}</Text> {!!p.barcode && <Barcode value={p.barcode} />}<Button icon="edit" title={`Ubah ${p.name}`} variant="secondary" onPress={()=>setForm(p)} /></Card>} />
+      renderItem={({item:p})=><Card><View style={ui.between}><Text style={[ui.heading,ui.fill]}>{p.name}</Text><Text style={ui.price}>{rupiah(p.price)}</Text></View><Text style={ui.muted}>{p.code} · {p.category} · {p.unit}{p.active ? '' : ' · Nonaktif'}</Text> {!!p.barcode && <Barcode value={p.barcode} />}<Button icon="printer" title="Cetak barcode" label={`Cetak barcode ${p.name}`} variant="secondary" onPress={()=>setPrintProduct(p)}/><Button icon="edit" title={`Ubah ${p.name}`} variant="secondary" onPress={()=>setForm(p)} /></Card>} />
+    {batchPrint&&<ProductBarcodePrint store={store} products={store.products('',true)} onClose={()=>setBatchPrint(false)}/>}
+    {printProduct&&<ProductBarcodePrint store={store} product={printProduct} onClose={()=>setPrintProduct(undefined)}/>}
     {form!==undefined && <ProductForm store={store} product={form} onClose={()=>setForm(undefined)} onSaved={onChanged} />}
   </View>;
 }

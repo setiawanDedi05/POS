@@ -3,6 +3,7 @@ import {Alert, FlatList, Switch, Text, View} from 'react-native';
 import {scanProductBarcode} from '../adapters/camera';
 import type {Store} from '../data/store';
 import {addProduct, cartTotal, changeQuantity, customItem, paymentSummary} from '../domain/cart';
+import {findBarcodeProduct} from '../domain/barcode';
 import {nominal, quantity, rupiah} from '../domain/money';
 import type {CartItem, Method, Product} from '../domain/types';
 import {CustomerPicker} from './Customers';
@@ -88,7 +89,7 @@ export function Cashier({store,cart,onCart,checkoutKey,onComplete,onChanged}:{st
     scanLock.current=true;setScanning(true);
     try{
       const barcode=await scanProductBarcode();if(!barcode)return;
-      const p=store.products(barcode,true).find(product=>product.barcode===barcode);
+      const p=findBarcodeProduct(store.productsForBarcode(barcode),barcode);
       if(p) add(p);
       else Alert.alert('Barcode belum terdaftar','Gunakan produk custom untuk transaksi ini. Barcode dapat dilengkapi kemudian dari menu Produk.',[{text:'Batal',style:'cancel'},{text:'Produk custom',onPress:()=>setCustom(true)}]);
     }catch(e){showError(e);}finally{scanLock.current=false;setScanning(false);}

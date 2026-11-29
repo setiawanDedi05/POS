@@ -43,17 +43,21 @@ object ReceiptRenderer {
       }
     }
   }
+  fun writeBitmap(output: OutputStream, image: Bitmap) {
+    require(image.width == 384) { "Lebar gambar cetak tidak valid." }
+    for (start in 0 until image.height step 128) {
+      val height = minOf(128, image.height - start)
+      val pixels = IntArray(384 * height)
+      image.getPixels(pixels, 0, 384, 0, start, 384, height)
+      output.write(EscPosRaster.encode(384, height, pixels))
+    }
+  }
   fun print(output: OutputStream, lines: List<String>) {
     output.write(byteArrayOf(0x1b, 0x40))
     for (page in lines.chunked(120)) {
       val image = bitmap(page)
       try {
-        for (start in 0 until image.height step 128) {
-          val height = minOf(128, image.height - start)
-          val pixels = IntArray(384 * height)
-          image.getPixels(pixels, 0, 384, 0, start, 384, height)
-          output.write(EscPosRaster.encode(384, height, pixels))
-        }
+        writeBitmap(output, image)
       } finally { image.recycle() }
     }
     output.write(byteArrayOf(10, 10, 10)); output.flush()

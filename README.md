@@ -97,3 +97,11 @@ APK mandiri tanpa Metro: `npm run build:offline -- -PreactNativeArchitectures=ar
 ### Tema Claymorphism
 
 Tema lavender, mint, dan peach diterapkan pada login, dashboard, kasir, katalog, pelanggan, riwayat, laporan, pengaturan, serta modal. Ikon vektor lokal dan ikon launcher baru bekerja offline. Token warna/bayangan berada di `src/ui/theme.ts`; komponen bersama di `src/ui/shared.tsx`. Barcode dan struk cetak tetap hitam-putih. Pratinjau dan hasil validasi desain tersedia di [docs/design/README.md](docs/design/README.md); screenshot memakai data contoh terpisah.
+
+### Cetak barcode produk
+
+Buka **Produk → Cetak barcode**, tentukan 1–20 label, pilih printer yang sudah dipasangkan, lalu konfirmasi cetak. Label berisi nama, harga/satuan, barcode CODE128 dan nilainya. Barcode produk digunakan jika tersedia; produk lama tanpa barcode memakai kode produk. Konflik identitas ditolak agar hasil scan tidak memilih produk yang salah.
+
+Target printer thermal 58 mm, 384 dot, Bluetooth Classic SPP ESC/POS. Lebar batang minimal 2 dot dan ruang kosong minimal 10 modul per sisi; barcode terlalu panjang ditolak. Batas pengiriman label 22–60 detik sesuai jumlah. Kegagalan tidak mengubah transaksi atau katalog; periksa kemungkinan hasil sebagian sebelum mengulang. Hasil kertas dan pemindaian wajib diuji pada printer fisik.
+
+Cetak beberapa produk tersedia melalui **Produk → Cetak barcode banyak produk**. Cari dan pilih produk, isi jumlah 1–20 per produk, maksimal total 100 label. Pencarian tidak menghapus pilihan. Semua label dan identitas barcode divalidasi sebelum pengiriman pertama. Produk dikirim berurutan; kegagalan menghentikan antrean dan menyebutkan produk serta jumlah label sebelumnya yang sudah dikirim. Periksa hasil sebagian sebelum mengulang. Pilihan/jumlah label tidak disimpan ke katalog atau transaksi.

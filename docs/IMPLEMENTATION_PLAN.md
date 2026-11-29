@@ -183,3 +183,9 @@ Handoff akhir: APK utama mandiri telah dipasang ulang di Vivo_v15 dengan install
 ## Claymorphism — 29 November 2026
 
 UI telah memakai palet lavender/mint/peach, komponen clay/recessed, ikon vektor lokal, ikon launcher adaptive, dashboard dan navigasi baru. Barcode/struk tetap hitam-putih. Layout diuji pada emulator berukuran normal dan kompak; label yang terpotong diperbaiki. Typecheck, lint, 40 tes domain, 9 tes native JVM, dan build mandiri lulus. APK utama/QA/test diperbarui di Vivo_v15 tanpa reset data/PIN. Rincian dan gambar hasil implementasi: docs/design/README.md. Uji visual HP fisik belum dilakukan.
+
+## Cetak barcode produk
+
+Selesai: cetak dari katalog, preview CODE128, jumlah 1–20, pemilihan printer bersama struk, renderer raster 384 dot dan validasi batas lebar. Scan mendukung kode produk lama tanpa barcode dan menolak identitas ambigu. Tidak ada mutasi keuangan dari cetak. Validasi: 46 tes domain/SQLite, 13 tes JVM, typecheck, lint, build mandiri dan UI emulator; rincian pada VALIDATION.md. Uji printer/scan fisik masih diperlukan.
+
+Cetak beberapa produk tersedia melalui **Produk → Cetak barcode banyak produk**. Cari dan pilih produk, isi jumlah 1–20 per produk, maksimal total 100 label. Pencarian tidak menghapus pilihan. Semua label dan identitas barcode divalidasi sebelum pengiriman pertama. Produk dikirim berurutan; kegagalan menghentikan antrean dan menyebutkan produk serta jumlah label sebelumnya yang sudah dikirim. Periksa hasil sebagian sebelum mengulang. Pilihan/jumlah label tidak disimpan ke katalog atau transaksi.

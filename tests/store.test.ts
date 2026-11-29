@@ -6,6 +6,7 @@ import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
+import {findBarcodeProduct} from '../src/domain/barcode';
 import {Store} from '../src/data/store';
 import type {DB, Value} from '../src/data/schema';
 import type {CartItem} from '../src/domain/types';
@@ -270,4 +271,14 @@ test('restore rejects null identities, malformed option names and wrong column t
   for(const [table,column,value] of [['units','name',null],['products','id',null],['categories','name',3],['customers','id',null],['payments','amount','40000'],['products','name','A'.repeat(161)]] as const) {
     const backup=source.snapshot();backup.tables[table][0][column]=value;assert.throws(()=>target.replaceSnapshot(backup),`${table}.${column}`);assert.equal(JSON.stringify(target.snapshot()),before);
   }
+});
+
+test('printed barcode lookup uses exact values, supports legacy codes and detects cross-column collisions',()=>{
+  const {store}=fixture();const input={name:'Legacy',category:'Umum',unit:'pcs',price:10000,active:1};
+  const legacy=store.saveProduct({...input,code:'LEGACY',barcode:'OLD'});store.db.runSync('UPDATE products SET barcode=NULL WHERE id=?',legacy);
+  assert.equal(findBarcodeProduct(store.productsForBarcode('LEGACY'),'LEGACY')?.id,legacy);
+  const literal=store.saveProduct({...input,code:'LITERAL',barcode:'%'});assert.deepEqual(store.productsForBarcode('%').map(p=>p.id),[literal]);
+  assert.equal(store.productsForBarcode("' OR 1=1 --").length,0);
+  store.saveProduct({...input,code:'OTHER',barcode:'LEGACY'});const before=JSON.stringify(store.snapshot());
+  assert.throws(()=>findBarcodeProduct(store.productsForBarcode('LEGACY'),'LEGACY'));assert.equal(JSON.stringify(store.snapshot()),before);
 });

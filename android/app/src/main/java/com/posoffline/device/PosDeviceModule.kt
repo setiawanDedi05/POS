@@ -229,15 +229,28 @@ class PosDeviceModule(private val context: ReactApplicationContext) : ReactConte
   @ReactMethod
   fun printReceipt(address: String, input: ReadableArray, promise: Promise) = async(promise) {
     val lines = receiptLines(input)
+    sendToPrinter(address) { output -> ReceiptRenderer.print(output, lines) }
+    null
+  }
+
+  @ReactMethod
+  fun printProductBarcode(address: String, input: ReadableArray, bits: String, value: String, copies: Int, promise: Promise) = async(promise) {
+    val lines = receiptLines(input)
+    require(lines.size <= 16 && value.matches(Regex("[ -~]{1,100}")) && copies in 1..20) { "Data label tidak valid." }
+    BarcodeLayout.moduleDots(bits)
+    sendToPrinter(address, BarcodeLayout.timeoutSeconds(copies)) { output -> ProductBarcodeRenderer.print(output, lines, bits, value, copies) }
+    null
+  }
+
+  private fun sendToPrinter(address: String, timeoutSeconds: Long = 20, write: (java.io.OutputStream) -> Unit) {
     val device = adapter().bondedDevices.firstOrNull { it.address == address } ?: error("Pasangkan printer di pengaturan Bluetooth Android terlebih dahulu.")
     val socket = device.createRfcommSocketToServiceRecord(UUID.fromString("00001101-0000-1000-8000-00805F9B34FB"))
     val timer = Executors.newSingleThreadScheduledExecutor()
-    val timeout = timer.schedule({ try { socket.close() } catch (_: Exception) {} }, 20, TimeUnit.SECONDS)
+    val timeout = timer.schedule({ try { socket.close() } catch (_: Exception) {} }, timeoutSeconds, TimeUnit.SECONDS)
     try {
       socket.connect()
-      ReceiptRenderer.print(socket.outputStream, lines)
-    } catch (_: Exception) { error("Gagal mengirim struk. Transaksi tetap tersimpan. Coba cetak ulang dari riwayat.") }
+      write(socket.outputStream)
+    } catch (_: Exception) { error("Gagal mengirim ke printer. Data tetap tersimpan. Periksa hasil cetak sebelum mengulang.") }
     finally { timeout.cancel(true); timer.shutdownNow(); try { socket.close() } catch (_: Exception) {} }
-    null
   }
 }

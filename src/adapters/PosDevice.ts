@@ -7,6 +7,7 @@ export interface DeviceAPI {
   encryptBackup(text: string, password: string): Promise<string>;
   decryptBackup(text: string, password: string): Promise<string>;
   pairedPrinters(): Promise<PairedPrinter[]>;
+  printProductBarcode(address:string,lines:string[],bits:string,value:string,copies:number):Promise<void>;
   printReceipt(address: string, lines: string[]): Promise<void>;
   shareReceipt(lines:string[],format:'pdf'|'png'):Promise<void>;
   newId(): string;

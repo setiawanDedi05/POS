@@ -61,3 +61,15 @@ Pemeriksaan startup akhir juga lulus setelah APK mandiri terbaru dipasang ulang 
 - Screenshot diperiksa pada emulator API 33 (sekitar 411 dp dan 343 dp). Pemilihan produk, penambahan jumlah 2 × Rp8.500, pembayaran draft Rp20.000 dengan kembalian Rp3.000, pembuangan draft, seluruh tab, kategori/satuan, format Rp1.234.567, serta preview barcode/camera-cancel diperiksa.
 - Masalah label membungkus satu huruf pada layar kecil diperbaiki dan screenshot diperiksa ulang. Screenshot final dan batas fallback tersedia di docs/design/README.md.
 - Aplikasi utama serta varian QA/test di Vivo_v15 diperbarui tanpa reset. Startup aplikasi utama berhasil; tidak ada PIN pengguna yang dibaca/diisi. Pemeriksaan desain tidak menggunakan data transaksi toko utama.
+
+## Cetak barcode produk — 29 November 2026
+
+- Typecheck, lint, 46 tes domain/SQLite dan 13 tes JVM lulus. Build APK mandiri utama dan QA/test lulus.
+- Tes mencakup jumlah 1–20, barcode aktual/fallback kode lama, konflik identitas, pencarian SQL persis (bukan wildcard), lebar barcode/quiet zone, piksel hitam-putih, raster ESC/POS dan timeout batch.
+- UI diuji pada emulator API 33 terpisah dengan data contoh: buka cetak dari produk, preview nama/harga/CODE128, tolak jumlah 21, terima jumlah 2, dan tangani Bluetooth mati. Penjualan Rp55.000 serta kasbon Rp20.000 tetap sama. Tidak ada pengiriman ke printer atau perubahan data toko utama.
+- Screenshot: [label barcode](design/product-barcode-print.png). Pemeriksaan visual lulus.
+- Printer fisik, keterbacaan hasil kertas dengan scanner/kamera, cetak sebagian dan kompatibilitas model belum diuji. Timeout struk tetap 20 detik; label 22–60 detik.
+
+## Cetak beberapa produk
+
+Typecheck, lint dan 47 tes domain/SQLite lulus. Regresi batch memeriksa urutan/jumlah, data produk tidak berubah, pilihan kosong/duplikat, jumlah tidak valid dan batas total 100 label. Build APK utama dan QA mandiri lulus. UI menggunakan pemilih produk dengan pencarian serta jumlah terpisah; pengiriman berurutan berhenti saat gagal. Emulator tidak terhubung pada sesi ini, sehingga UI batch dan printer fisik belum diuji.

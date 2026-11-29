@@ -44,6 +44,9 @@ export class Store {
   products(search = '', includeInactive = false) {
     return this.db.getAllSync<Product>('SELECT * FROM products WHERE (active=1 OR ?=1) AND (name LIKE ? OR code LIKE ? OR barcode=?) ORDER BY name,id', includeInactive ? 1 : 0, `%${search}%`, `%${search}%`, search);
   }
+  productsForBarcode(value:string) {
+    return this.db.getAllSync<Product>("SELECT * FROM products WHERE barcode=? OR (COALESCE(barcode,'')='' AND code=?)",value,value);
+  }
   saveProduct(input: Omit<Product, 'id'> & {id?: string}) {
     const product = {...input, id: input.id || this.id(), code: input.code.trim(), name: required(input.name,'Nama produk'), category: required(input.category,'Kategori'), unit: required(input.unit,'Satuan',40), price: money(input.price), barcode: input.barcode?.trim() || null};
     if(product.code) required(product.code,'Kode produk');
