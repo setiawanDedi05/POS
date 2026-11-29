@@ -1,0 +1,9 @@
+pluginManagement { includeBuild("../node_modules/@react-native/gradle-plugin") }
+plugins { id("com.facebook.react.settings") }
+extensions.configure(com.facebook.react.ReactSettingsExtension){ ex ->
+    def nodeBinary = providers.environmentVariable("NODE_BINARY").getOrElse("node")
+    ex.autolinkLibrariesFromCommand([nodeBinary, file("../node_modules/@react-native-community/cli/build/bin.js").absolutePath, "config"])
+}
+rootProject.name = 'PosOffline'
+include ':app'
+includeBuild('../node_modules/@react-native/gradle-plugin')

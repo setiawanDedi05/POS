@@ -1,0 +1,36 @@
+node_modules/
+.DS_Store
+*.tsbuildinfo
+*.log
+.env*.local
+.metro-health-check*
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore
+!android/app/debug.keystore
+coverage/
+
+# Native build intermediates and local artifacts
+.cxx/
+.externalNativeBuild/
+*.apk
+*.aab
+
+# Local secrets and runtime databases
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-wal
+*.db-shm
+*.p12
+*.pfx
+*.key

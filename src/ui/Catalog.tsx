@@ -1,0 +1,58 @@
+import {useRef, useState} from 'react';
+import {Alert, FlatList, Switch, Text, View} from 'react-native';
+import type {Store} from '../data/store';
+import {nominal, rupiah} from '../domain/money';
+import type {Product} from '../domain/types';
+import {Button, Card, CurrencyField, Empty, Field, Page, Sheet, showError, ui} from './shared';
+import {OptionField} from './OptionField';
+import {ProductFiles} from './ProductFiles';
+import {Barcode} from './Barcode';
+
+function ProductForm({store,product,onClose,onSaved}:{store:Store;product:Product|null;onClose:()=>void;onSaved:()=>void}) {
+  const [manualCode,setCode]=useState<string|null>(product?.code ?? null);
+  const [name,setName]=useState(product?.name ?? '');
+  const [category,setCategory]=useState(product?.category ?? 'Umum');
+  const [manualBarcode,setBarcode]=useState<string|null>(product?.barcode && product.barcode!==product.code ? product.barcode : null);
+  const [unit,setUnit]=useState(product?.unit ?? 'pcs');
+  const [price,setPrice]=useState(product ? String(product.price) : '');
+  const [active,setActive]=useState(product?.active!==0);
+  const code=manualCode ?? (name.trim() && category.trim() ? store.nextProductCode(category,name,product?.id) : '');
+  const saving=useRef(false);
+  function save() {
+    if(saving.current)return;
+    saving.current=true;
+    try {
+      store.saveProduct({id:product?.id,code:manualCode ?? '',name,category,barcode:manualBarcode,unit,price:nominal(price),active:active ? 1 : 0});
+      onSaved();onClose();
+    } catch(e) {saving.current=false;showError(e);}
+  }
+  function submit() {
+    if(product?.active && !active) Alert.alert('Nonaktifkan produk?','Produk tidak dapat dipilih kasir. Riwayat transaksi tetap tersedia.',[{text:'Batal',style:'cancel'},{text:'Nonaktifkan',onPress:save}]);
+    else save();
+  }
+  return <Sheet title={product ? 'Ubah produk' : 'Tambah produk'} onClose={onClose}><Page>
+    <Field icon="package" label="Nama produk" value={name} onChangeText={setName} placeholder="Contoh: Kopi susu" />
+    <Field icon="tag" label="Kode produk" value={code} onChangeText={value=>setCode(value.trim() ? value.toUpperCase() : null)} autoCapitalize="characters" placeholder="Otomatis dari kategori dan nama" />
+    <Text style={ui.muted}>Kode otomatis memakai singkatan kategori–produk, misalnya RKK-SMPR. Jika sudah dipakai, ditambah -001, -002, dan seterusnya.</Text>
+    {manualCode!==null && <Button icon="tag" title="Gunakan kode otomatis" variant="secondary" onPress={()=>setCode(null)} />}
+    <CurrencyField label="Harga jual (Rp)" value={price} onChangeText={setPrice} placeholder="15.000" />
+    <OptionField label="Kategori" value={category} onChange={setCategory} options={store.categories()} />
+    <OptionField label="Satuan" value={unit} onChange={setUnit} options={store.units()} />
+    <Field icon="scan" label="Barcode" value={manualBarcode ?? code} onChangeText={value=>setBarcode(value.trim() ? value : null)} autoCapitalize="none" maxLength={100} placeholder="Otomatis mengikuti kode produk" />
+    {manualBarcode!==null && <Button icon="scan" title="Barcode dari kode produk" variant="secondary" onPress={()=>setBarcode(null)} />}
+    {!!(manualBarcode ?? code) && <Barcode value={manualBarcode ?? code} />}
+    <View style={ui.between}><Text style={ui.text}>Produk aktif</Text><Switch accessibilityLabel="Produk aktif" value={active} onValueChange={setActive} /></View>
+    <Button icon="check" title="Simpan produk" onPress={submit} />
+  </Page></Sheet>;
+}
+export function Catalog({store,onChanged}:{store:Store;onChanged:()=>void}) {
+  const [search,setSearch]=useState(''),[all,setAll]=useState(false),[form,setForm]=useState<Product|null|undefined>();
+  const products=store.products(search,all);
+  return <View style={ui.fill}>
+    <FlatList data={products} keyExtractor={p=>p.id} keyboardShouldPersistTaps="handled" contentContainerStyle={ui.page}
+      ListHeaderComponent={<View style={{gap:14}}><View style={ui.between}><Text style={ui.title}>Produk</Text><Button icon="plus" title="Tambah produk" onPress={()=>setForm(null)} /></View><ProductFiles store={store} onChanged={onChanged} /><Field label="Cari produk" value={search} onChangeText={setSearch} placeholder="Nama, kode, atau barcode" /><View style={ui.between}><Text style={ui.muted}>Tampilkan produk nonaktif</Text><Switch accessibilityLabel="Tampilkan produk nonaktif" value={all} onValueChange={setAll} /></View></View>}
+      ListEmptyComponent={<Empty title={search ? 'Produk tidak ditemukan' : 'Belum ada produk'} body="Tambahkan produk di sini atau masukkan produk custom saat transaksi." />}
+      renderItem={({item:p})=><Card><View style={ui.between}><Text style={[ui.heading,ui.fill]}>{p.name}</Text><Text style={ui.price}>{rupiah(p.price)}</Text></View><Text style={ui.muted}>{p.code} · {p.category} · {p.unit}{p.active ? '' : ' · Nonaktif'}</Text> {!!p.barcode && <Barcode value={p.barcode} />}<Button icon="edit" title={`Ubah ${p.name}`} variant="secondary" onPress={()=>setForm(p)} /></Card>} />
+    {form!==undefined && <ProductForm store={store} product={form} onClose={()=>setForm(undefined)} onSaved={onChanged} />}
+  </View>;
+}

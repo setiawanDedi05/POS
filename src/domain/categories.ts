@@ -1,0 +1,16 @@
+export const RETAIL_CATEGORIES = [
+  'Umum',
+  'Sembako',
+  'Makanan Ringan',
+  'Makanan Instan',
+  'Minuman',
+  'Bumbu & Bahan Masak',
+  'Susu & Olahan',
+  'Roti & Kue',
+  'Makanan Beku',
+  'Perawatan Diri',
+  'Kebersihan Rumah',
+  'Kebutuhan Bayi',
+  'Alat Tulis',
+  'Rokok',
+] as const;

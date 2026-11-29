@@ -1,0 +1,1 @@
+export const RETAIL_UNITS = ['pcs','bungkus','pack','dus','botol','kaleng','sachet','pouch','kotak','lusin','slop','batang','renteng','kg','gram','liter','ml','pasang','lembar','roll','ikat'] as const;

@@ -1,0 +1,18 @@
+import {NativeModules} from 'react-native';
+export type PairedPrinter = {name: string; address: string};
+export interface DeviceAPI {
+  hasPin(): Promise<boolean>;
+  setPin(pin: string): Promise<void>;
+  verifyPin(pin: string): Promise<boolean>;
+  encryptBackup(text: string, password: string): Promise<string>;
+  decryptBackup(text: string, password: string): Promise<string>;
+  pairedPrinters(): Promise<PairedPrinter[]>;
+  printReceipt(address: string, lines: string[]): Promise<void>;
+  shareReceipt(lines:string[],format:'pdf'|'png'):Promise<void>;
+  newId(): string;
+  pickTextFile(maxBytes:number): Promise<string|null>;
+  saveTextFile(name:string,mime:string,text:string):Promise<boolean>;
+  scanBarcode(): Promise<string | null>;
+}
+const Device = NativeModules.PosDevice as DeviceAPI;
+export default Device;

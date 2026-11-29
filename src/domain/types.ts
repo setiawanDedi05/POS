@@ -1,0 +1,10 @@
+export type Method = 'Tunai' | 'Transfer' | 'QRIS';
+export type Product = {id: string; code: string; name: string; category: string; barcode: string | null; unit: string; price: number; active: number};
+export type Customer = {id: string; name: string; active: number; balance: number};
+export type CartItem = {key: string; productId?: string; name: string; price: number; unit: string; qty: number; category?:string};
+export type Sale = {id: string; operation_key: string; number: string; customer_id: string | null; customer_name: string | null; total: number; initial_paid: number; tendered: number; method: Method; created_at: string; local_day: string; timezone: string; cancelled_at: string | null; cancel_day: string | null; cancel_reason: string | null; balance: number};
+export type SaleItem = {id: string; sale_id: string; product_id: string; code: string; name: string; unit: string; price: number; qty: number; subtotal: number};
+export type Payment = {id: string; operation_key: string; customer_id: string | null; sale_id: string | null; amount: number; method: Method; note: string; created_at: string; local_day: string; cancelled_at: string | null; cancel_reason: string | null; remaining: number};
+export type Allocation = {id: string; payment_id: string; sale_id: string; amount: number; reversed: number};
+export type PaymentAllocation = Allocation & {sale_number:string;customer_name:string|null;method:Method;created_at:string;refund_amount:number;refund_method:Method|null;refund_at:string|null;refund_reason:string|null};
+export type Refund = {id: string; allocation_id: string; amount: number; method: Method; reason: string; created_at: string; local_day: string};
