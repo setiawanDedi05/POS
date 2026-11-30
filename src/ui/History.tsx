@@ -1,8 +1,10 @@
 import {useState} from 'react';
-import {FlatList, Text, View} from 'react-native';
+import {Pressable, SectionList, Text, View} from 'react-native';
 import type {Store} from '../data/store';
-import {Button, Card, Empty, Field, MoneyLine, Page, Sheet, StatusBadge, ui} from './shared';
+import {Button, Card, Chip, Empty, Field, MoneyLine, Page, Sheet, StatusBadge, ui} from './shared';
 import {Receipt} from './Receipt';
+import {groupSales, type HistoryPeriod} from '../domain/history';
+import {rupiah} from '../domain/money';
 import {CancellationForm, PaymentDetails} from './Finance';
 
 export function SaleDetails({store,id,onClose,onChanged,original=false}:{store:Store;id:string;onClose:()=>void;onChanged:()=>void;original?:boolean}) {
@@ -22,10 +24,12 @@ export function SaleDetails({store,id,onClose,onChanged,original=false}:{store:S
 }
 export function History({store,onOpen}:{store:Store;onOpen:(id:string)=>void}) {
   const [search,setSearch]=useState('');
+  const [period,setPeriod]=useState<HistoryPeriod>('day');
   const term=search.toLocaleLowerCase('id-ID');
   const sales=store.sales().filter(s=>`${s.number} ${s.customer_name ?? ''}`.toLocaleLowerCase('id-ID').includes(term));
-  return <FlatList data={sales} keyExtractor={s=>s.id} contentContainerStyle={ui.page} keyboardShouldPersistTaps="handled"
-    ListHeaderComponent={<View style={{gap:14}}><Text style={ui.title}>Riwayat</Text><Field label="Cari transaksi" value={search} onChangeText={setSearch} placeholder="Nomor transaksi atau pelanggan" /></View>}
-    ListEmptyComponent={<Empty icon="receipt" title="Belum ada transaksi" body="Transaksi yang berhasil disimpan dari kasir akan muncul di sini." />}
-    renderItem={({item:s})=><Card><View style={ui.between}><Text style={[ui.heading,ui.fill]}>{s.customer_name ?? 'Pelanggan umum'}</Text><StatusBadge tone={s.cancelled_at?'pink':s.balance>0?'peach':'mint'} label={s.cancelled_at?'Dibatalkan':s.balance>0?'Kasbon':'Lunas'}/></View><Text style={ui.muted}>{new Date(s.created_at).toLocaleString('id-ID')} · {s.method}</Text><MoneyLine label="Total belanja" value={s.total} /><MoneyLine label="Sisa kasbon" value={s.balance} /><Button icon="receipt" title="Detail transaksi" variant="secondary" onPress={()=>onOpen(s.id)} /></Card>} />;
+  return <SectionList sections={groupSales(sales,period)} keyExtractor={s=>s.id} contentContainerStyle={[ui.page,ui.compactList]} keyboardShouldPersistTaps="handled" stickySectionHeadersEnabled={false}
+    ListHeaderComponent={<View style={{gap:12}}><Text style={ui.title}>Riwayat</Text><Field label="Cari transaksi" value={search} onChangeText={setSearch} placeholder="Nomor transaksi atau pelanggan" /><View style={ui.wrap}>{([['day','Per hari'],['week','Per minggu'],['month','Per bulan']] as const).map(([value,title])=><Chip key={value} title={title} active={period===value} onPress={()=>setPeriod(value)}/>)}</View></View>}
+    ListEmptyComponent={<Empty icon="receipt" title={search?'Transaksi tidak ditemukan':'Belum ada transaksi'} body={search?'Coba nomor transaksi atau nama pelanggan lain.':'Transaksi yang berhasil disimpan dari kasir akan muncul di sini.'} />}
+    renderSectionHeader={({section})=><View style={[ui.between,{paddingTop:12,paddingBottom:4}]}><Text accessibilityRole="header" style={[ui.label,ui.fill]}>{section.title}</Text><Text style={ui.muted}>{section.data.length} transaksi</Text></View>}
+    renderItem={({item:s})=><Pressable accessibilityRole="button" accessibilityLabel={`Detail transaksi ${s.number}, ${s.customer_name ?? 'Pelanggan umum'}, ${rupiah(s.total)}, ${s.cancelled_at?'Dibatalkan':s.balance>0?'Kasbon':'Lunas'}`} onPress={()=>onOpen(s.id)} style={({pressed})=>pressed&&ui.pressed}><Card style={ui.compactCard}><View style={ui.between}><Text style={[ui.productName,ui.fill]}>{s.customer_name ?? 'Pelanggan umum'}</Text><Text style={ui.productPrice}>{rupiah(s.total)}</Text></View><Text selectable style={ui.muted}>{s.number}</Text><View style={ui.between}><Text style={[ui.muted,ui.fill]}>{new Date(s.created_at).toLocaleString('id-ID',{timeZone:s.timezone,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · {s.method}</Text><StatusBadge tone={s.cancelled_at?'pink':s.balance>0?'peach':'mint'} label={s.cancelled_at?'Dibatalkan':s.balance>0?'Kasbon':'Lunas'}/></View>{s.balance>0&&<Text style={ui.muted}>Sisa kasbon {rupiah(s.balance)}</Text>}</Card></Pressable>} />;
 }

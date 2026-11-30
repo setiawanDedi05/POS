@@ -24,7 +24,9 @@ Antarmuka menggunakan Bahasa Indonesia, orientasi portrait, Rupiah tanpa pecahan
 - Tidak ada fitur stok atau harga modal/laporan laba pada scope awal.
 - Produk dapat diperbarui atau dinonaktifkan. Riwayat transaksi tetap memakai snapshot data saat penjualan.
 - Scan barcode dengan kamera memilih produk katalog; produk yang tidak ditemukan dapat dibuat melalui alur produk custom.
-- Nama yang sama boleh digunakan oleh produk berbeda. Kode unik menjadi identitas import; barcode nonkosong tidak boleh ambigu saat pemindaian.
+- Form Produk menolak nama yang sama (abaikan huruf besar/kecil dan spasi di awal/akhir), kode, atau barcode yang sudah dipakai produk lain, termasuk produk nonaktif. Tampilkan pesan dan nonaktifkan Simpan produk. Produk lama dengan nama sama tetap dapat diubah tanpa mengganti nama. Alur produk custom tetap menawarkan memakai produk lama atau membuat produk berbeda. Kode unik menjadi identitas import; barcode nonkosong tidak boleh ambigu saat pemindaian.
+- Katalog dan pemilih produk kasir dikelompokkan per kategori, dengan warna kategori yang konsisten serta label teks.
+- Hapus produk meminta konfirmasi. Produk tanpa riwayat penjualan dihapus permanen; produk yang pernah terjual dinonaktifkan dan tetap tersedia melalui tampilan produk nonaktif. Riwayat, snapshot, dan saldo kasbon tidak berubah.
 
 ## 4. Kasir dan produk custom
 
@@ -32,7 +34,7 @@ Antarmuka menggunakan Bahasa Indonesia, orientasi portrait, Rupiah tanpa pecahan
 - Produk custom wajib memiliki nama, harga lebih dari nol, dan jumlah pembelian.
 - Saat transaksi berhasil, produk custom otomatis masuk katalog dengan kode otomatis dan kategori awal “Umum”, termasuk untuk transaksi kasbon.
 - Pembatalan keranjang atau kegagalan checkout tidak menyimpan produk custom ke katalog.
-- Jika nama produk custom sudah ada, tawarkan memakai produk lama atau membuat produk berbeda. Jangan otomatis menimpa harga katalog.
+- Saat nama produk custom diketik, cari nama/kode/barcode katalog secara langsung. Tampilkan maksimal 5 hasil, nama persis diutamakan, produk nonaktif diberi label dan tidak dapat dipilih. Memakai produk lama hanya membutuhkan jumlah yang valid dan memakai harga katalog. Jika nama persis sudah ada, tampilkan peringatan dan konfirmasi sebelum membuat produk berbeda. Jangan otomatis menimpa harga katalog.
 - Checkout menyimpan produk baru, transaksi, pembayaran awal, dan kasbon dalam satu transaksi database. Ketukan ganda tidak menghasilkan penjualan ganda.
 - Tidak ada diskon, pajak, atau biaya layanan pada versi pertama.
 
@@ -66,7 +68,8 @@ Antarmuka menggunakan Bahasa Indonesia, orientasi portrait, Rupiah tanpa pecahan
 
 ## 8. Laporan
 
-- Filter rentang tanggal lokal dan export CSV.
+- Filter rentang tanggal lokal dan export CSV. Pilihan cepat Hari ini, Minggu ini (Senin sampai hari ini), dan Bulan ini (tanggal 1 sampai hari ini).
+- Ringkasan donat membagi penjualan tercatat menjadi pembayaran awal Tunai, Transfer, QRIS, dan kasbon awal; tampilkan nominal, persentase, jumlah transaksi, dan keadaan tanpa data. Pembagian memakai snapshot awal, bukan pelunasan berikutnya. Penjualan yang kemudian dibatalkan tetap masuk penjualan tercatat; pembatalan/pengembalian dilaporkan terpisah.
 - Pisahkan penjualan, penerimaan pembayaran, pengembalian uang, pembatalan, dan saldo kasbon per pelanggan.
 - Pelunasan kasbon merupakan penerimaan uang, bukan penjualan baru.
 - Contoh: belanja Rp100.000, dibayar Rp40.000 → penjualan Rp100.000, penerimaan Rp40.000, tambahan piutang Rp60.000. Pelunasan Rp60.000 berikutnya hanya menambah penerimaan dan mengurangi piutang.

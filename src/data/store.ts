@@ -2,6 +2,7 @@ import {localDay, money, quantity, required} from '../domain/money';
 import {RETAIL_CATEGORIES} from '../domain/categories';
 import {productCodeBase, uniqueProductCode} from '../domain/productCode';
 import {RETAIL_UNITS} from '../domain/units';
+import {productConflict} from '../domain/productValidation';
 import type {Allocation, CartItem, Customer, Method, Payment, PaymentAllocation, Product, Refund, Sale, SaleItem} from '../domain/types';
 import {type DB, type Value, SCHEMA, SCHEMA_VERSION, TABLES, UNIT_SCHEMA} from './schema';
 
@@ -51,6 +52,8 @@ export class Store {
     const product = {...input, id: input.id || this.id(), code: input.code.trim(), name: required(input.name,'Nama produk'), category: required(input.category,'Kategori'), unit: required(input.unit,'Satuan',40), price: money(input.price), barcode: input.barcode?.trim() || null};
     if(product.code) required(product.code,'Kode produk');
     this.db.withTransactionSync(() => {
+      const conflict=productConflict(this.products('',true),product);
+      if(conflict)throw new Error(conflict);
       this.addCategory(product.category);
       this.addUnit(product.unit);
       if(!product.code) product.code=this.nextProductCode(product.category,product.name,product.id);
@@ -59,6 +62,15 @@ export class Store {
       this.db.runSync(`INSERT INTO products(id,code,name,category,barcode,unit,price,active) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET code=excluded.code,name=excluded.name,category=excluded.category,barcode=excluded.barcode,unit=excluded.unit,price=excluded.price,active=excluded.active`, product.id, product.code, product.name, product.category, product.barcode, product.unit, product.price, product.active);
     });
     return product.id;
+  }
+  productHasSales(id:string) {return !!this.db.getFirstSync<{id:string}>('SELECT id FROM sale_items WHERE product_id=? LIMIT 1',id);}
+  deleteProduct(id:string) {
+    return this.db.withTransactionSync(()=>{
+      if(!this.db.getFirstSync<{id:string}>('SELECT id FROM products WHERE id=?',id))throw new Error('Produk tidak ditemukan.');
+      const used=this.productHasSales(id);
+      if(used)this.db.runSync('UPDATE products SET active=0 WHERE id=?',id);
+      else this.db.runSync('DELETE FROM products WHERE id=?',id);
+    });
   }
   customers() { return this.db.getAllSync<Customer>(`${customerSelect} ORDER BY c.name,c.id`); }
   addCustomer(name: string) { const id = this.id(); this.db.runSync('INSERT INTO customers VALUES (?,?,1)',id,required(name,'Nama pelanggan')); return id; }

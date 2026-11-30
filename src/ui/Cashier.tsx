@@ -1,5 +1,5 @@
 import {useRef, useState} from 'react';
-import {Alert, FlatList, Switch, Text, View} from 'react-native';
+import {Alert, FlatList, SectionList, Switch, Text, View} from 'react-native';
 import {scanProductBarcode} from '../adapters/camera';
 import type {Store} from '../data/store';
 import {addProduct, cartTotal, changeQuantity, customItem, paymentSummary} from '../domain/cart';
@@ -8,40 +8,53 @@ import {nominal, quantity, rupiah} from '../domain/money';
 import type {CartItem, Method, Product} from '../domain/types';
 import {CustomerPicker} from './Customers';
 import {OptionField} from './OptionField';
+import {groupProducts, categoryTone} from '../domain/productGroups';
+import {CategoryHeader} from './CategoryHeader';
+import {searchCustomProducts} from '../domain/productSearch';
 import {Button, Card, Chip, IconButton, IconTile, colors, CurrencyField, Empty, Field, MoneyLine, Page, Sheet, showError, ui} from './shared';
 
 function ProductPicker({store,onChoose,onClose}:{store:Store;onChoose:(p:Product)=>void;onClose:()=>void}) {
   const [search,setSearch]=useState('');
-  return <Sheet title="Pilih produk" onClose={onClose}><FlatList data={store.products(search)} keyExtractor={p=>p.id} keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.page,ui.compactList]}
+  return <Sheet title="Pilih produk" onClose={onClose}><SectionList sections={groupProducts(store.products(search))} stickySectionHeadersEnabled={false} keyExtractor={p=>p.id} keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.page,ui.compactList]}
     ListHeaderComponent={<Field label="Cari produk" value={search} onChangeText={setSearch} placeholder="Nama, kode, atau barcode" />}
     ListEmptyComponent={<Empty title="Produk tidak ditemukan" body="Tambahkan dari menu Produk atau gunakan produk custom di kasir." />}
-    renderItem={({item:p})=><Card style={ui.compactCard}><View style={ui.between}><View style={ui.fill}><Text style={ui.productName}>{p.name}</Text><Text style={ui.productPrice}>{rupiah(p.price)} / {p.unit}</Text></View><IconButton icon="plus" label={`Tambah ${p.name}`} onPress={()=>onChoose(p)}/></View><Text style={ui.muted}>{p.code} · {p.category}</Text></Card>} /></Sheet>;
+    renderSectionHeader={({section})=><CategoryHeader name={section.title} count={section.data.length}/>}
+    renderItem={({item:p})=><Card style={[ui.compactCard,{borderLeftWidth:4,borderLeftColor:categoryTone(p.category).borderColor}]}><View style={ui.between}><View style={ui.fill}><Text style={ui.productName}>{p.name}</Text><Text style={ui.productPrice}>{rupiah(p.price)} / {p.unit}</Text></View><IconButton icon="plus" label={`Tambah ${p.name}`} onPress={()=>onChoose(p)}/></View><Text style={ui.muted}>{p.code} · {p.category}</Text></Card>} /></Sheet>;
 }
 function CustomForm({store,onAdd,onUse,onClose}:{store:Store;onAdd:(item:CartItem)=>void;onUse:(p:Product,count:number)=>boolean;onClose:()=>void}) {
-  const [name,setName]=useState(''),[price,setPrice]=useState(''),[qty,setQty]=useState('1'),[matches,setMatches]=useState<Product[]>();
+  const [name,setName]=useState(''),[price,setPrice]=useState(''),[qty,setQty]=useState('1');
   const [unit,setUnit]=useState('pcs'),[category,setCategory]=useState('Umum');
+  const matches=searchCustomProducts(store.products('',true),name);
+  const exactMatch=matches.some(p=>p.name.trim().toLocaleLowerCase('id-ID')===name.trim().toLocaleLowerCase('id-ID'));
   function addDifferent() {
     try {onAdd(customItem(store.id(),name,price,qty,unit,category));onClose();}catch(e){showError(e);}
   }
   function add() {
     try {
       customItem('validate',name,price,qty,unit,category);
-      const found=store.products('',true).filter(p=>p.name.trim().toLocaleLowerCase('id-ID')===name.trim().toLocaleLowerCase('id-ID'));
-      if(found.length) setMatches(found);else addDifferent();
+      if(exactMatch) Alert.alert('Nama produk sudah ada','Gunakan produk katalog di hasil pencarian, atau buat produk berbeda tanpa mengubah produk lama.',[{text:'Kembali',style:'cancel'},{text:'Buat produk berbeda',onPress:addDifferent}]);
+      else addDifferent();
     }catch(e){showError(e);}
   }
   return <Sheet title="Produk custom" onClose={onClose}><Page>
-    <Text style={ui.muted}>Produk masuk katalog saat transaksi berhasil. Keranjang yang dibatalkan tidak menambah katalog.</Text>
-    <Field icon="edit" label="Nama produk custom" value={name} onChangeText={value=>{setName(value);setMatches(undefined);}} placeholder="Nama barang" />
-    <CurrencyField label="Harga produk custom (Rp)" value={price} onChangeText={setPrice} placeholder="10.000" />
+    <Text style={ui.muted}>Cari produk terlebih dahulu. Jika belum tersedia, isi harga untuk membuat produk baru saat transaksi berhasil.</Text>
+    <Field icon="search" label="Cari atau ketik nama produk" value={name} onChangeText={setName} placeholder="Nama, kode, atau barcode" />
     <Field label="Jumlah produk custom" value={qty} onChangeText={setQty} keyboardType="number-pad" maxLength={7} />
+    {!!name.trim()&&<View style={{gap:8}}><Text accessibilityRole="header" style={ui.heading}>Produk yang sudah tersedia</Text>
+      <Text accessibilityLiveRegion="polite" style={ui.muted}>{matches.length?`${matches.length} produk cocok. Pilih untuk memakai harga katalog dan jumlah di atas.`:'Produk belum ditemukan. Isi detail produk baru di bawah.'}</Text>
+      {matches.slice(0,5).map(p=><Card key={p.id} style={[ui.compactCard,{borderLeftWidth:4,borderLeftColor:categoryTone(p.category).borderColor}]}><Text style={ui.productName}>{p.name}</Text><Text style={ui.muted}>{p.code} · {p.category}{p.active?'':' · Nonaktif'}</Text><Text style={ui.productPrice}>{rupiah(p.price)} / {p.unit}</Text><Button title="Gunakan produk ini" disabled={!p.active} variant="secondary" onPress={()=>{
+        try {if(onUse(p,quantity(nominal(qty))))onClose();}catch(e){showError(e);}
+      }}/></Card>)}
+      {matches.length>5&&<Text style={ui.muted}>Menampilkan 5 produk teratas. Ketik lebih lengkap untuk mempersempit pencarian.</Text>}
+    </View>}
+    <Text accessibilityRole="header" style={ui.heading}>Detail produk baru</Text>
+    {exactMatch&&<Text style={ui.error}>Nama produk sudah ada. Pilih produk di atas jika barangnya sama.</Text>}
+    <CurrencyField label="Harga produk custom (Rp)" value={price} onChangeText={setPrice} placeholder="10.000" />
     <OptionField label="Kategori" value={category} onChange={setCategory} options={store.categories()} />
     <OptionField label="Satuan" value={unit} onChange={setUnit} options={store.units()} />
     {name.trim() && category.trim() ? <Text style={ui.muted}>Kode/barcode awal: {store.nextProductCode(category,name)}. Ditentukan ulang saat transaksi disimpan jika ada bentrok.</Text> : null}
-    {matches ? <><Text style={ui.heading}>Nama ini sudah ada di katalog</Text><Text style={ui.muted}>Pilih produk yang ada dengan harga katalog, atau buat produk berbeda. Harga produk lama tidak diubah.</Text>{matches.map(p=><Card key={p.id}><Text style={ui.text}>{p.name} · {p.code}</Text><Text style={ui.price}>{rupiah(p.price)}{p.active ? '' : ' · Nonaktif'}</Text><Button title="Gunakan produk ini" disabled={!p.active} variant="secondary" onPress={()=>{
-      try {if(onUse(p,quantity(nominal(qty))))onClose();}catch(e){showError(e);}
-    }} /></Card>)}<Button title="Buat produk berbeda" onPress={addDifferent} /></> : <Button icon="plus" title="Tambah ke keranjang" onPress={add} />}
-  </Page></Sheet>;
+    <Button icon="plus" title={exactMatch?'Buat produk berbeda':'Tambah produk baru ke keranjang'} onPress={add} />
+    </Page></Sheet>;
 }
 function QuantityForm({item,onSave,onClose}:{item:CartItem;onSave:(qty:number)=>void;onClose:()=>void}) {
   const [qty,setQty]=useState(String(item.qty));

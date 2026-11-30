@@ -205,7 +205,7 @@ test('units migrate from version 3 and old backups preserve custom units without
 });
 test('automatic barcode follows final unique code, including custom checkout and CSV',()=>{
   const {store}=fixture();const input={code:'',name:'Sampoerna',category:'Rokok',barcode:null,unit:'bungkus',price:30000,active:1};
-  store.saveProduct(input);store.saveProduct(input);
+  store.saveProduct(input);store.saveProduct({...input,name:'Rokok Sampoerna'});
   for(const p of store.products())assert.equal(p.barcode,p.code);
   store.checkout('custom-unit',[{key:'c',name:'Sampoerna',category:'Rokok',unit:'slop',price:100000,qty:1}],null,100000,'Tunai');
   assert.equal(store.products().find(p=>p.unit==='slop')?.barcode,'RKK-SMPR-002');
@@ -277,8 +277,40 @@ test('printed barcode lookup uses exact values, supports legacy codes and detect
   const {store}=fixture();const input={name:'Legacy',category:'Umum',unit:'pcs',price:10000,active:1};
   const legacy=store.saveProduct({...input,code:'LEGACY',barcode:'OLD'});store.db.runSync('UPDATE products SET barcode=NULL WHERE id=?',legacy);
   assert.equal(findBarcodeProduct(store.productsForBarcode('LEGACY'),'LEGACY')?.id,legacy);
-  const literal=store.saveProduct({...input,code:'LITERAL',barcode:'%'});assert.deepEqual(store.productsForBarcode('%').map(p=>p.id),[literal]);
+  const literal=store.saveProduct({...input,name:'Literal',code:'LITERAL',barcode:'%'});assert.deepEqual(store.productsForBarcode('%').map(p=>p.id),[literal]);
   assert.equal(store.productsForBarcode("' OR 1=1 --").length,0);
-  store.saveProduct({...input,code:'OTHER',barcode:'LEGACY'});const before=JSON.stringify(store.snapshot());
+  // Simulate a legacy/imported cross-column collision; new catalog writes reject it.
+  store.db.runSync('INSERT INTO products VALUES (?,?,?,?,?,?,?,?)','legacy-other','OTHER','Other','Umum','LEGACY','pcs',10000,1);const before=JSON.stringify(store.snapshot());
   assert.throws(()=>findBarcodeProduct(store.productsForBarcode('LEGACY'),'LEGACY'));assert.equal(JSON.stringify(store.snapshot()),before);
+});
+test('catalog rejects duplicate names and identities atomically while allowing edits to itself',()=>{
+  const {store}=fixture();
+  const id=store.saveProduct({name:'Kopi Susu',code:'KOPI',category:'Minuman',unit:'pcs',barcode:'123',price:10000,active:0});
+  const existing=store.products('',true)[0];
+  assert.throws(()=>store.saveProduct({...existing,id:undefined,name:' kopi susu ',code:'BARU',category:'Kategori gagal'}),/Produk sudah ada/);
+  assert.throws(()=>store.saveProduct({...existing,id:undefined,name:'Teh',code:'123',barcode:null}),/Kode/);
+  assert.throws(()=>store.saveProduct({...existing,id:undefined,name:'Teh',code:'TEH',barcode:'KOPI'}),/Barcode/);
+  assert.equal(store.products('',true).length,1);
+  assert.ok(!store.categories().some(c=>c.name==='Kategori gagal'));
+  store.saveProduct({...existing,id,price:12000});
+  assert.equal(store.products('',true)[0].price,12000);
+});
+test('delete removes unused products but preserves sold products, debt and immutable sale snapshots',()=>{
+  const {store}=fixture();
+  const unused=store.saveProduct({name:'Teh',code:'TEH',category:'Minuman',unit:'pcs',barcode:null,price:5000,active:1});
+  store.deleteProduct(unused);
+  assert.equal(store.products('',true).length,0);
+  assert.throws(()=>store.deleteProduct(unused),/tidak ditemukan/);
+  const customer=store.addCustomer('Pelanggan');
+  const saleId=store.checkout('delete-test',cart(),customer,40000,'Tunai');
+  const sold=store.products()[0];
+  assert.equal(store.productHasSales(sold.id),true);
+  store.deleteProduct(sold.id);
+  assert.equal(store.products().length,0);
+  assert.equal(store.products('',true)[0].active,0);
+  assert.equal(store.items(saleId)[0].name,'Kopi');
+  assert.equal(store.sale(saleId).balance,60000);
+  assert.throws(()=>store.checkout('deleted-item',[{key:'p',productId:sold.id,name:sold.name,price:sold.price,unit:sold.unit,qty:1}],null,100000,'Tunai'));
+  assert.equal(store.sales().length,1);
+  assert.equal(store.snapshot().tables.products.length,1);
 });
