@@ -26,6 +26,7 @@ import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import javax.crypto.KeyGenerator
 import javax.crypto.Mac
 import javax.crypto.SecretKey
@@ -246,10 +247,18 @@ class PosDeviceModule(private val context: ReactApplicationContext) : ReactConte
     val device = adapter().bondedDevices.firstOrNull { it.address == address } ?: error("Pasangkan printer di pengaturan Bluetooth Android terlebih dahulu.")
     val socket = device.createRfcommSocketToServiceRecord(UUID.fromString("00001101-0000-1000-8000-00805F9B34FB"))
     val timer = Executors.newSingleThreadScheduledExecutor()
-    val timeout = timer.schedule({ try { socket.close() } catch (_: Exception) {} }, timeoutSeconds, TimeUnit.SECONDS)
+    val lastProgress = AtomicLong(System.nanoTime())
+    val timeout = timer.scheduleAtFixedRate({
+      if (System.nanoTime() - lastProgress.get() >= TimeUnit.SECONDS.toNanos(timeoutSeconds)) {
+        try { socket.close() } catch (_: Exception) {}
+      }
+    }, timeoutSeconds, 1, TimeUnit.SECONDS)
     try {
       socket.connect()
-      write(socket.outputStream)
+      lastProgress.set(System.nanoTime())
+      val output = PrinterOutput(socket.outputStream, progress = { lastProgress.set(System.nanoTime()) })
+      write(output)
+      output.finish()
     } catch (_: Exception) { error("Gagal mengirim ke printer. Data tetap tersimpan. Periksa hasil cetak sebelum mengulang.") }
     finally { timeout.cancel(true); timer.shutdownNow(); try { socket.close() } catch (_: Exception) {} }
   }

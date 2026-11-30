@@ -105,3 +105,9 @@ Buka **Produk → Cetak barcode**, tentukan 1–20 label, pilih printer yang sud
 Target printer thermal 58 mm, 384 dot, Bluetooth Classic SPP ESC/POS. Lebar batang minimal 2 dot dan ruang kosong minimal 10 modul per sisi; barcode terlalu panjang ditolak. Batas pengiriman label 22–60 detik sesuai jumlah. Kegagalan tidak mengubah transaksi atau katalog; periksa kemungkinan hasil sebagian sebelum mengulang. Hasil kertas dan pemindaian wajib diuji pada printer fisik.
 
 Cetak beberapa produk tersedia melalui **Produk → Cetak barcode banyak produk**. Cari dan pilih produk, isi jumlah 1–20 per produk, maksimal total 100 label. Pencarian tidak menghapus pilihan. Semua label dan identitas barcode divalidasi sebelum pengiriman pertama. Produk dikirim berurutan; kegagalan menghentikan antrean dan menyebutkan produk serta jumlah label sebelumnya yang sudah dikirim. Periksa hasil sebagian sebelum mengulang. Pilihan/jumlah label tidak disimpan ke katalog atau transaksi.
+
+Pengiriman printer portabel memakai paket maksimal 256 byte, jeda 30 ms dan raster 24 baris untuk mengurangi lonjakan data. Timeout printer menghitung waktu tanpa progres pengiriman, bukan durasi total cetak. Flush/pengiriman berhasil belum menjamin hasil kertas. Kalibrasi dan pengujian S85 masih diperlukan.
+
+### Versi APK otomatis
+
+`versionName` mengikuti `version` di package.json (contoh `1.0.0`). Skrip `build:android`, `build:offline`, `build:qa`, dan `build:qa:offline` otomatis menaikkan `versionCode` di `android/build-version.json` satu kali setiap pemanggilan. Contoh: `1.0.0 (2)`, berikutnya `1.0.0 (3)`. QA tetap memiliki suffix `-qa`. Nomor yang sudah dialokasikan tetap terpakai jika build gagal agar tidak dipakai ulang. Commit file counter bersama perubahan rilis; jangan turunkan nilainya. Test, bundle JS, `npm run android`, dan Gradle langsung memakai versi saat ini tanpa menaikkannya.

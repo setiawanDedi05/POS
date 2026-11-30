@@ -45,8 +45,8 @@ object ReceiptRenderer {
   }
   fun writeBitmap(output: OutputStream, image: Bitmap) {
     require(image.width == 384) { "Lebar gambar cetak tidak valid." }
-    for (start in 0 until image.height step 128) {
-      val height = minOf(128, image.height - start)
+    for (start in 0 until image.height step 24) {
+      val height = minOf(24, image.height - start)
       val pixels = IntArray(384 * height)
       image.getPixels(pixels, 0, 384, 0, start, 384, height)
       output.write(EscPosRaster.encode(384, height, pixels))

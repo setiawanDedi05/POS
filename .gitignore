@@ -34,3 +34,6 @@ coverage/
 *.p12
 *.pfx
 *.key
+
+# Temporary lock for automatic Android build numbering
+android/build-version.json.lock

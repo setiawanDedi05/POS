@@ -74,6 +74,9 @@ def enableProguardInReleaseBuilds = false
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+def appPackage = new groovy.json.JsonSlurper().parse(file("../../package.json"))
+def buildVersion = new groovy.json.JsonSlurper().parse(file("../build-version.json"))
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -86,8 +89,8 @@ android {
         manifestPlaceholders = [applicationLabel: "@string/app_name"]
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode = (project.findProperty("posVersionCode") ?: buildVersion.versionCode).toString().toInteger()
+        versionName = (project.findProperty("posVersionName") ?: appPackage.version).toString()
     }
     signingConfigs {
         debug {

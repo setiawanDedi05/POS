@@ -73,3 +73,13 @@ Pemeriksaan startup akhir juga lulus setelah APK mandiri terbaru dipasang ulang 
 ## Cetak beberapa produk
 
 Typecheck, lint dan 47 tes domain/SQLite lulus. Regresi batch memeriksa urutan/jumlah, data produk tidak berubah, pilihan kosong/duplikat, jumlah tidak valid dan batas total 100 label. Build APK utama dan QA mandiri lulus. UI menggunakan pemilih produk dengan pencarian serta jumlah terpisah; pengiriman berurutan berhenti saat gagal. Emulator tidak terhubung pada sesi ini, sehingga UI batch dan printer fisik belum diuji.
+
+## Penguatan pengiriman printer portabel — 30 November 2026
+
+Pengguna melaporkan S85 kadang memotong struk dan mencetak karakter acak tanpa error aplikasi, termasuk setelah restart. Gejala fisik belum dapat direproduksi di lingkungan agent. Mitigasi pengiriman: paket Bluetooth maksimal 256 byte dengan jeda 30 ms, raster per 24 baris, flush tiap paket dan tunggu 500 ms sebelum menutup koneksi. Timeout menjadi batas tanpa progres (struk 20 detik; label 22–60 detik), bukan batas total pekerjaan. Nilai pacing merupakan titik awal konservatif, bukan spesifikasi buffer S85 yang terverifikasi.
+
+Tes JVM mencakup keutuhan urutan byte raster panjang, batas paket/jeda, dan kegagalan parsial yang menghentikan sisa kiriman tanpa retry otomatis. Keberhasilan write/flush tetap bukan konfirmasi hasil kertas. Uji ulang wajib pada S85: struk pendek/panjang beberapa kali, lalu putus koneksi di tengah cetak; periksa kertas sebelum cetak ulang dari Riwayat. Tidak ada perubahan database/keuangan.
+
+## Versi APK otomatis
+
+Android membaca versi aplikasi dari package.json (`1.0.0`). Skrip build utama/QA mengalokasikan nomor build dari android/build-version.json dan meneruskannya ke Gradle agar stabil sepanjang build. Lock mencegah reservasi bersamaan; build gagal tetap menghabiskan nomor. Typecheck, lint, dan 48 tes domain/SQLite/helper lulus. Tes helper memeriksa kenaikan berurutan, nomor tidak valid/batas Android, lock dan cleanup. Build pertama menemukan kesalahan sintaks konfigurasi Gradle; diperbaiki sebelum build ulang.
