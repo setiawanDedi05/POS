@@ -12,10 +12,10 @@ import {Button, Card, Chip, IconButton, IconTile, colors, CurrencyField, Empty, 
 
 function ProductPicker({store,onChoose,onClose}:{store:Store;onChoose:(p:Product)=>void;onClose:()=>void}) {
   const [search,setSearch]=useState('');
-  return <Sheet title="Pilih produk" onClose={onClose}><FlatList data={store.products(search)} keyExtractor={p=>p.id} keyboardShouldPersistTaps="handled" contentContainerStyle={ui.page}
+  return <Sheet title="Pilih produk" onClose={onClose}><FlatList data={store.products(search)} keyExtractor={p=>p.id} keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.page,ui.compactList]}
     ListHeaderComponent={<Field label="Cari produk" value={search} onChangeText={setSearch} placeholder="Nama, kode, atau barcode" />}
     ListEmptyComponent={<Empty title="Produk tidak ditemukan" body="Tambahkan dari menu Produk atau gunakan produk custom di kasir." />}
-    renderItem={({item:p})=><Card><Text style={ui.heading}>{p.name}</Text><Text style={ui.muted}>{p.code} · {p.category}</Text><View style={ui.between}><Text style={ui.price}>{rupiah(p.price)} / {p.unit}</Text><Button title="Tambah" label={`Tambah ${p.name}`} onPress={()=>onChoose(p)} /></View></Card>} /></Sheet>;
+    renderItem={({item:p})=><Card style={ui.compactCard}><View style={ui.between}><View style={ui.fill}><Text style={ui.productName}>{p.name}</Text><Text style={ui.productPrice}>{rupiah(p.price)} / {p.unit}</Text></View><IconButton icon="plus" label={`Tambah ${p.name}`} onPress={()=>onChoose(p)}/></View><Text style={ui.muted}>{p.code} · {p.category}</Text></Card>} /></Sheet>;
 }
 function CustomForm({store,onAdd,onUse,onClose}:{store:Store;onAdd:(item:CartItem)=>void;onUse:(p:Product,count:number)=>boolean;onClose:()=>void}) {
   const [name,setName]=useState(''),[price,setPrice]=useState(''),[qty,setQty]=useState('1'),[matches,setMatches]=useState<Product[]>();

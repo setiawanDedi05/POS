@@ -7,6 +7,7 @@ import {clay, colors, recessed} from './theme';
 export {colors} from './theme';
 export const ui=StyleSheet.create({
   fill:{flex:1},page:{padding:20,paddingBottom:28,gap:18},card:{...clay,backgroundColor:colors.paper,padding:18,gap:12},
+  compactList:{gap:8},compactCard:{padding:12,gap:5,borderRadius:18},productName:{fontSize:15,lineHeight:20,fontWeight:'700',color:colors.ink},productPrice:{fontSize:15,lineHeight:20,fontWeight:'800',color:colors.primary,fontVariant:['tabular-nums']},
   row:{flexDirection:'row',alignItems:'center',gap:10},between:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:12},wrap:{flexDirection:'row',flexWrap:'wrap',gap:10},
   title:{fontSize:27,fontWeight:'800',letterSpacing:-0.8,color:colors.ink},heading:{fontSize:18,fontWeight:'700',letterSpacing:-0.3,color:colors.ink},text:{fontSize:15,lineHeight:23,color:colors.ink},muted:{fontSize:13,lineHeight:20,color:colors.muted},price:{fontSize:18,fontWeight:'800',color:colors.primary,fontVariant:['tabular-nums']},
   label:{fontSize:12,fontWeight:'700',letterSpacing:0.2,color:colors.muted},input:{...recessed,minHeight:52,paddingHorizontal:15,color:colors.ink,fontSize:16},inputFocus:{borderColor:'#B49BD5',backgroundColor:'#F8F3FD'},
