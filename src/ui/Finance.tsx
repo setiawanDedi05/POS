@@ -3,7 +3,7 @@ import {Alert, Switch, Text, View} from 'react-native';
 import type {Store} from '../data/store';
 import {nominal, rupiah} from '../domain/money';
 import type {Method, Payment} from '../domain/types';
-import {Button, Card, Chip, CurrencyField, Field, MoneyLine, Page, Sheet, showError, ui} from './shared';
+import {Button, Card, colors, Chip, CurrencyField, Field, MoneyLine, Page, Sheet, showError, ui} from './shared';
 
 function Methods({value,onChange}:{value:Method;onChange:(method:Method)=>void}) {
   return <View style={ui.wrap}>{(['Tunai','Transfer','QRIS'] as const).map(method=><Chip key={method} title={method} icon={method==='Tunai'?'wallet':method==='Transfer'?'card':'qr'} active={value===method} onPress={()=>onChange(method)} />)}</View>;
@@ -32,14 +32,14 @@ export function DebtPaymentForm({store,customerId,onChanged,onClose}:{store:Stor
     onChanged();onClose();
   }
   return <Sheet title="Pembayaran kasbon" onClose={onClose} busy={busy}><Page>
-    <Card><Text style={ui.heading}>{customer?.name ?? 'Pelanggan tidak ditemukan'}</Text><Text style={ui.muted}>Pelanggan #{customerId.slice(-6).toUpperCase()}</Text><MoneyLine label="Sisa kasbon" value={customer?.balance ?? 0} strong /></Card>
+    <Card tone="peach"><Text style={ui.heading}>{customer?.name ?? 'Pelanggan tidak ditemukan'}</Text><Text style={ui.muted}>Pelanggan #{customerId.slice(-6).toUpperCase()}</Text><MoneyLine label="Sisa kasbon" value={customer?.balance ?? 0} strong /></Card>
     <Text style={ui.muted}>Pembayaran otomatis melunasi utang paling lama terlebih dahulu. Nominal tidak boleh melebihi sisa kasbon.</Text>
     <CurrencyField label="Nominal pembayaran kasbon (Rp)" value={amount} editable={!busy} onChangeText={v=>{setAmount(v);setConfirmed(false);}} />
     <Button icon="wallet" title="Lunasi seluruh kasbon" variant="secondary" disabled={busy} onPress={()=>{setAmount(String(customer?.balance ?? 0));setConfirmed(false);}} />
     <Text style={ui.label}>Metode pembayaran</Text><Methods value={method} onChange={m=>{if(!busy){setMethod(m);setConfirmed(false);}}} />
     <Field icon="file" label="Catatan pembayaran (opsional)" value={note} onChangeText={setNote} editable={!busy} maxLength={500} multiline />
-    {error ? <Text style={ui.error}>{error}</Text> : <Card><MoneyLine label="Dibayar sekarang" value={value} /><MoneyLine label="Sisa kasbon setelah pembayaran" value={(customer?.balance ?? 0)-value} strong /></Card>}
-    {method!=='Tunai' && <Card><Text style={ui.muted}>Periksa {method} secara manual sebelum mencatat pembayaran.</Text><View style={ui.between}><Text style={[ui.text,ui.fill]}>Pembayaran sudah diterima</Text><Switch accessibilityLabel="Pembayaran sudah diterima" disabled={busy} value={confirmed} onValueChange={setConfirmed} /></View></Card>}
+    {error ? <Text style={ui.error}>{error}</Text> : <Card tone="mint"><MoneyLine label="Dibayar sekarang" value={value} /><MoneyLine label="Sisa kasbon setelah pembayaran" value={(customer?.balance ?? 0)-value} strong /></Card>}
+    {method!=='Tunai' && <Card><Text style={ui.muted}>Periksa {method} secara manual sebelum mencatat pembayaran.</Text><View style={ui.between}><Text style={[ui.text,ui.fill]}>Pembayaran sudah diterima</Text><Switch trackColor={{false:colors.border,true:colors.primary}} thumbColor={colors.white} accessibilityLabel="Pembayaran sudah diterima" disabled={busy} value={confirmed} onValueChange={setConfirmed} /></View></Card>}
     <Button icon="check" title={busy ? 'Menyimpan…' : 'Simpan pembayaran'} disabled={!canSave} onPress={()=>Alert.alert('Catat pembayaran kasbon?',`${rupiah(value)} dari ${customer?.name} melalui ${method}.`,[{text:'Periksa lagi',style:'cancel'},{text:'Simpan pembayaran',onPress:save}])} />
   </Page></Sheet>;
 }
@@ -62,10 +62,10 @@ export function CancellationForm({store,id,kind,onChanged,onClose}:{store:Store;
     onChanged();onClose();
   }
   return <Sheet title={sale ? 'Batalkan transaksi' : 'Batalkan pembayaran'} onClose={onClose} busy={busy}><Page>
-    <Card><Text style={ui.heading}>{sale?.customer_name ?? (payment ? 'Pembayaran kasbon' : 'Pelanggan umum')}</Text><Text selectable style={ui.muted}>{sale?.number ?? id}</Text>{payment && <><MoneyLine label="Pembayaran awal" value={payment.amount} /><MoneyLine label="Sudah dikembalikan" value={payment.amount-payment.remaining} /></>}<MoneyLine label="Uang yang perlu dikembalikan" value={preview.refund} strong /><MoneyLine label={sale ? 'Sisa kasbon yang dihapus' : 'Kasbon dibuka kembali'} value={preview.debt} /></Card>
+    <Card tone="peach"><Text style={ui.heading}>{sale?.customer_name ?? (payment ? 'Pembayaran kasbon' : 'Pelanggan umum')}</Text><Text selectable style={ui.muted}>{sale?.number ?? id}</Text>{payment && <><MoneyLine label="Pembayaran awal" value={payment.amount} /><MoneyLine label="Sudah dikembalikan" value={payment.amount-payment.remaining} /></>}<MoneyLine label="Uang yang perlu dikembalikan" value={preview.refund} strong /><MoneyLine label={sale ? 'Sisa kasbon yang dihapus' : 'Kasbon dibuka kembali'} value={preview.debt} /></Card>
     <Text style={ui.muted}>{sale ? 'Seluruh transaksi akan dibatalkan. Riwayat awal tetap disimpan.' : 'Hanya bagian pembayaran yang masih berlaku yang dibalik. Bagian yang sudah dikembalikan tidak dihitung lagi.'}</Text>
     <Field icon="edit" label="Alasan pembatalan" value={reason} onChangeText={setReason} editable={!busy} maxLength={500} multiline />
-    {preview.refund>0 && <><Text style={ui.label}>Metode pengembalian uang</Text><Methods value={method} onChange={m=>{if(!busy){setMethod(m);setConfirmed(false);}}} /><Card><Text style={ui.muted}>Lakukan pengembalian uang secara manual. Aplikasi mencatat pengembalian dan tidak mengirim dana melalui penyedia pembayaran.</Text><View style={ui.between}><Text style={[ui.text,ui.fill]}>Uang sudah dikembalikan</Text><Switch accessibilityLabel="Uang sudah dikembalikan" value={confirmed} onValueChange={setConfirmed} disabled={busy} /></View></Card></>}
+    {preview.refund>0 && <><Text style={ui.label}>Metode pengembalian uang</Text><Methods value={method} onChange={m=>{if(!busy){setMethod(m);setConfirmed(false);}}} /><Card><Text style={ui.muted}>Lakukan pengembalian uang secara manual. Aplikasi mencatat pengembalian dan tidak mengirim dana melalui penyedia pembayaran.</Text><View style={ui.between}><Text style={[ui.text,ui.fill]}>Uang sudah dikembalikan</Text><Switch trackColor={{false:colors.border,true:colors.primary}} thumbColor={colors.white} accessibilityLabel="Uang sudah dikembalikan" value={confirmed} onValueChange={setConfirmed} disabled={busy} /></View></Card></>}
     {already && <Text style={ui.error}>Catatan ini sudah dibatalkan.</Text>}
     <Button icon="check" title={busy ? 'Menyimpan…' : 'Konfirmasi pembatalan'} variant="danger" disabled={!canSave} onPress={()=>Alert.alert('Konfirmasi pembatalan',`Pengembalian ${rupiah(preview.refund)} dan ${sale ? 'penghapusan' : 'pembukaan kembali'} kasbon ${rupiah(preview.debt)} akan dicatat.`,[{text:'Periksa lagi',style:'cancel'},{text:'Batalkan sekarang',style:'destructive',onPress:save}])} />
   </Page></Sheet>;
