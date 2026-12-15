@@ -32,6 +32,7 @@ const paths={
   file:'M6 3h8l5 5v13H6z M14 3v6h5 M9 13h7 M9 17h5',
   phone:'m7 3 3 5-3 2a14 14 0 0 0 7 7l2-3 5 3-1 4C10 22 2 14 3 4z',
   shield:'m12 3 9 4v5c0 5-9 10-9 10S3 17 3 12V7z m-4 9 3 3 5-6',
+  mic:'M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3 M19 10v2a7 7 0 0 1-14 0v-2 M12 19v3 M8 22h8',
 } as const;
 export type IconName=keyof typeof paths;
 export function Icon({name,size=22,color=colors.primary}:{name:IconName;size?:number;color?:string}) {

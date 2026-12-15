@@ -11,6 +11,7 @@ import {OptionField} from './OptionField';
 import {groupProducts, categoryTone} from '../domain/productGroups';
 import {CategoryHeader} from './CategoryHeader';
 import {searchCustomProducts} from '../domain/productSearch';
+import {VoiceOrderSheet, type CustomPrefill, type VoiceSelection} from './VoiceOrderSheet';
 import {Button, Card, Chip, IconButton, IconTile, colors, CurrencyField, Empty, Field, MoneyLine, Page, Sheet, showError, ui} from './shared';
 
 function ProductPicker({store,onChoose,onClose}:{store:Store;onChoose:(p:Product)=>void;onClose:()=>void}) {
@@ -21,9 +22,9 @@ function ProductPicker({store,onChoose,onClose}:{store:Store;onChoose:(p:Product
     renderSectionHeader={({section})=><CategoryHeader name={section.title} count={section.data.length}/>}
     renderItem={({item:p})=><Card style={[ui.compactCard,{borderLeftWidth:4,borderLeftColor:categoryTone(p.category).borderColor}]}><View style={ui.between}><View style={ui.fill}><Text style={ui.productName}>{p.name}</Text><Text style={ui.productPrice}>{rupiah(p.price)} / {p.unit}</Text></View><IconButton icon="plus" label={`Tambah ${p.name}`} onPress={()=>onChoose(p)}/></View><Text style={ui.muted}>{p.code} · {p.category}</Text></Card>} /></Sheet>;
 }
-function CustomForm({store,onAdd,onUse,onClose}:{store:Store;onAdd:(item:CartItem)=>void;onUse:(p:Product,count:number)=>boolean;onClose:()=>void}) {
-  const [name,setName]=useState(''),[price,setPrice]=useState(''),[qty,setQty]=useState('1');
-  const [unit,setUnit]=useState('pcs'),[category,setCategory]=useState('Umum');
+function CustomForm({store,initial,onAdd,onUse,onClose}:{store:Store;initial?:CustomPrefill;onAdd:(item:CartItem)=>void;onUse:(p:Product,count:number)=>boolean;onClose:()=>void}) {
+  const [name,setName]=useState(initial?.name??''),[price,setPrice]=useState(''),[qty,setQty]=useState(initial?.qty??'1');
+  const [unit,setUnit]=useState(initial?.unit??'pcs'),[category,setCategory]=useState('Umum');
   const matches=searchCustomProducts(store.products('',true),name);
   const exactMatch=matches.some(p=>p.name.trim().toLocaleLowerCase('id-ID')===name.trim().toLocaleLowerCase('id-ID'));
   function addDifferent() {
@@ -94,9 +95,30 @@ function PaymentForm({store,cart,checkoutKey,onComplete,onClose,onChanged}:{stor
   </Page>{pickCustomer && <CustomerPicker store={store} onClose={()=>setPickCustomer(false)} onChanged={onChanged} onSelect={id=>{setCustomerId(id);setPickCustomer(false);}} />}</Sheet>;
 }
 export function Cashier({store,cart,onCart,checkoutKey,onComplete,onChanged}:{store:Store;cart:CartItem[];onCart:(cart:CartItem[])=>void;checkoutKey:()=>string;onComplete:(id:string)=>void;onChanged:()=>void}) {
-  const [picker,setPicker]=useState(false),[custom,setCustom]=useState(false),[payment,setPayment]=useState(false),[edit,setEdit]=useState<CartItem>(),[scanning,setScanning]=useState(false);
+  const [picker,setPicker]=useState(false),[custom,setCustom]=useState(false),[customPrefill,setCustomPrefill]=useState<CustomPrefill>(),[voice,setVoice]=useState(false),[voiceInitial,setVoiceInitial]=useState(''),[voiceAutoListen,setVoiceAutoListen]=useState(true),[payment,setPayment]=useState(false),[edit,setEdit]=useState<CartItem>(),[scanning,setScanning]=useState(false);
   const scanLock=useRef(false);
   function add(p:Product,count=1) {try{onCart(addProduct(cart,p,store.id(),count));setPicker(false);return true;}catch(e){showError(e);return false;}}
+  function addVoiceSelections(selections:VoiceSelection[],remainingText:string) {
+    try {
+      let next=cart;
+      for(const item of selections) next=addProduct(next,item.product,store.id(),item.qty);
+      onCart(next);
+      if(!remainingText) {setVoice(false);setVoiceInitial('');}
+      return true;
+    }catch(e){showError(e);return false;}
+  }
+  function openCustomFromVoice(prefill:CustomPrefill,remainingText:string) {
+    setVoice(false);
+    setVoiceInitial(remainingText);
+    setVoiceAutoListen(false);
+    setCustomPrefill(prefill);
+    setCustom(true);
+  }
+  function closeCustom() {
+    setCustom(false);
+    setCustomPrefill(undefined);
+    if(voiceInitial) setVoice(true);
+  }
   async function scan() {
     if(scanLock.current) return;
     scanLock.current=true;setScanning(true);
@@ -112,12 +134,13 @@ export function Cashier({store,cart,onCart,checkoutKey,onComplete,onChanged}:{st
     const next=[...cart,item];cartTotal(next);onCart(next);
   }
   return <View style={ui.fill}><FlatList data={cart} keyExtractor={item=>item.key} contentContainerStyle={ui.page} keyboardShouldPersistTaps="handled"
-    ListHeaderComponent={<View style={{gap:14}}><View style={ui.between}><Text style={ui.title}>Kasir</Text><Text style={{color:colors.primary,fontWeight:'700',backgroundColor:colors.lavender,paddingHorizontal:12,paddingVertical:7,borderRadius:12,fontSize:12}}>{cart.length} baris</Text></View><Button icon="package" title="Pilih produk" onPress={()=>setPicker(true)} /><View style={ui.row}><View style={ui.fill}><Button icon="edit" title="Produk custom" variant="secondary" onPress={()=>setCustom(true)} /></View><View style={ui.fill}><Button icon="scan" title={scanning ? 'Membuka kamera…' : 'Scan barcode'} variant="secondary" disabled={scanning} onPress={scan} /></View></View></View>}
-    ListEmptyComponent={<Empty icon="cart" title="Keranjang masih kosong" body="Pilih produk katalog atau tulis nama dan harga produk custom." />}
+    ListHeaderComponent={<View style={{gap:14}}><View style={ui.between}><Text style={ui.title}>Kasir</Text><Text style={{color:colors.primary,fontWeight:'700',backgroundColor:colors.lavender,paddingHorizontal:12,paddingVertical:7,borderRadius:12,fontSize:12}}>{cart.length} baris</Text></View><View style={ui.row}><View style={ui.fill}><Button fitLabel icon="package" title="Pilih produk" onPress={()=>setPicker(true)} /></View><View style={ui.fill}><Button fitLabel icon="mic" title="Catat suara" onPress={()=>{setVoiceInitial('');setVoiceAutoListen(true);setVoice(true);}} /></View></View><View style={ui.row}><View style={ui.fill}><Button fitLabel icon="edit" title="Produk custom" variant="secondary" onPress={()=>{setVoiceInitial('');setCustomPrefill(undefined);setCustom(true);}} /></View><View style={ui.fill}><Button fitLabel icon="scan" title={scanning ? 'Membuka kamera…' : 'Scan barcode'} variant="secondary" disabled={scanning} onPress={scan} /></View></View></View>}
+    ListEmptyComponent={<Empty icon="cart" title="Keranjang masih kosong" body="Pilih produk katalog, catat dengan suara, atau tulis produk custom." />}
     renderItem={({item})=><Card><View style={ui.between}><View style={[ui.row,ui.fill]}><IconTile icon="package" tone={item.productId?'mint':'peach'} size={38}/><Text style={[ui.heading,ui.fill]}>{item.name}</Text></View><Text style={ui.price}>{rupiah(item.price*item.qty)}</Text></View><Text style={ui.muted}>{rupiah(item.price)} / {item.unit}{item.productId ? '' : ' · Produk baru'}</Text><View style={ui.between}><View style={[ui.row,ui.fill]}><Button title="−" label={`Kurangi ${item.name}`} variant="secondary" disabled={item.qty===1} onPress={()=>{try{onCart(changeQuantity(cart,item.key,item.qty-1));}catch(e){showError(e);}}} /><Button title={`${item.qty} ${item.unit}`} variant="secondary" onPress={()=>setEdit(item)} /><Button title="+" label={`Tambah jumlah ${item.name}`} variant="secondary" onPress={()=>{try{onCart(changeQuantity(cart,item.key,item.qty+1));}catch(e){showError(e);}}} /></View><IconButton icon="trash" label={`Hapus ${item.name}`} onPress={()=>onCart(cart.filter(i=>i.key!==item.key))}/></View></Card>} />
     <View style={[ui.card,{borderRadius:26,marginHorizontal:16,marginTop:4,marginBottom:6,padding:16}]}><MoneyLine label="Total" value={cartTotal(cart)} strong /><View style={ui.row}><View style={ui.fill}><Button fitLabel icon="trash" title="Kosongkan" variant="secondary" disabled={!cart.length} onPress={()=>Alert.alert('Kosongkan keranjang?','Produk custom yang belum dibayar tidak akan masuk katalog.',[{text:'Batal',style:'cancel'},{text:'Kosongkan',style:'destructive',onPress:()=>onCart([])}])} /></View><View style={ui.fill}><Button fitLabel icon="arrow" title="Lanjut bayar" disabled={!cart.length} onPress={()=>setPayment(true)} /></View></View></View>
     {picker && <ProductPicker store={store} onChoose={add} onClose={()=>setPicker(false)} />}
-    {custom && <CustomForm store={store} onAdd={addCustom} onUse={add} onClose={()=>setCustom(false)} />}
+    {voice && <VoiceOrderSheet store={store} initialText={voiceInitial} autoListen={voiceAutoListen} onAddItems={addVoiceSelections} onCustom={openCustomFromVoice} onClose={()=>{setVoice(false);setVoiceInitial('');}} />}
+    {custom && <CustomForm store={store} initial={customPrefill} onAdd={addCustom} onUse={add} onClose={closeCustom} />}
     {edit && <QuantityForm item={edit} onClose={()=>setEdit(undefined)} onSave={qty=>onCart(changeQuantity(cart,edit.key,qty))} />}
     {payment && <PaymentForm store={store} cart={cart} checkoutKey={checkoutKey} onChanged={onChanged} onClose={()=>setPayment(false)} onComplete={id=>{setPayment(false);onComplete(id);}} />}
   </View>;

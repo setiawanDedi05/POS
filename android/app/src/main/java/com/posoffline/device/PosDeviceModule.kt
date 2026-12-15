@@ -7,8 +7,15 @@ import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.BaseActivityEventListener
 import com.facebook.react.bridge.Promise
@@ -16,6 +23,7 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableArray
+import com.facebook.react.modules.core.DeviceEventManagerModule
 import androidx.core.content.FileProvider
 import java.io.File
 import org.json.JSONObject
@@ -36,6 +44,9 @@ import javax.crypto.spec.PBEKeySpec
 class PosDeviceModule(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
   private var scanPromise: Promise? = null
   private var filePromise: Promise? = null
+  private var voicePromise: Promise? = null
+  private var speechRecognizer: SpeechRecognizer? = null
+  private val mainHandler = Handler(Looper.getMainLooper())
   private var fileText: String? = null
   private var fileLimit = 2000000
 
@@ -93,14 +104,115 @@ class PosDeviceModule(private val context: ReactApplicationContext) : ReactConte
     context.removeActivityEventListener(activityListener)
     scanPromise?.reject("CAMERA", "Pemindaian dihentikan."); scanPromise = null
     filePromise?.reject("FILE", "Pemilihan file dihentikan."); filePromise = null; fileText = null
+    mainHandler.post { try { speechRecognizer?.cancel() } catch (_: Exception) {}; finishVoice(error = "Pengenalan suara dihentikan.") }
     worker.shutdownNow(); super.invalidate()
+  }
+  private fun finishVoice(error: String? = null, results: List<String>? = null) {
+    val pending = voicePromise ?: return
+    voicePromise = null
+    try { speechRecognizer?.destroy() } catch (_: Exception) {}
+    speechRecognizer = null
+    if (error != null) pending.reject("VOICE", error)
+    else pending.resolve(Arguments.createArray().apply { results.orEmpty().forEach { pushString(it) } })
+  }
+  @ReactMethod
+  fun addListener(@Suppress("UNUSED_PARAMETER") eventName: String) {}
+  @ReactMethod
+  fun removeListeners(@Suppress("UNUSED_PARAMETER") count: Int) {}
+  @ReactMethod
+  fun listenSpeech(promise: Promise) {
+    val activity = context.currentActivity
+    if (activity == null) { promise.reject("VOICE", "Aplikasi belum aktif."); return }
+    activity.runOnUiThread {
+      if (scanPromise != null || filePromise != null || voicePromise != null) { promise.reject("VOICE", "Operasi perangkat masih berjalan."); return@runOnUiThread }
+      if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        promise.reject("VOICE", "Izin mikrofon belum diberikan."); return@runOnUiThread
+      }
+      if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+        promise.reject("VOICE", "Pengenalan suara belum tersedia di perangkat ini."); return@runOnUiThread
+      }
+      voicePromise = promise
+      startSpeechStep("id-ID", true, 0)
+    }
+  }
+  private fun speechIntent(language: String, preferOffline: Boolean) = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+    putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+    putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, language)
+    putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, preferOffline)
+    putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
+    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L)
+    putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
+  }
+  private fun startSpeechStep(language: String, preferOffline: Boolean, step: Int) {
+    if (voicePromise == null) return
+    try { speechRecognizer?.destroy() } catch (_: Exception) {}
+    val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
+    speechRecognizer = recognizer
+    recognizer.setRecognitionListener(object : RecognitionListener {
+      override fun onReadyForSpeech(params: Bundle?) {}
+      override fun onBeginningOfSpeech() {}
+      override fun onRmsChanged(rmsdB: Float) {}
+      override fun onBufferReceived(buffer: ByteArray?) {}
+      override fun onEndOfSpeech() {}
+      override fun onError(error: Int) {
+        if (voicePromise == null) return
+        if (VoiceErrors.isLanguageError(error)) {
+          when (step) {
+            0 -> { startSpeechStep("id-ID", false, 1); return }
+            1 -> { startSpeechStep("in-ID", false, 2); return }
+          }
+        }
+        finishVoice(error = VoiceErrors.message(error))
+      }
+      override fun onResults(results: Bundle?) {
+        finishVoice(results = VoiceErrors.candidates(results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)))
+      }
+      override fun onPartialResults(partialResults: Bundle?) {
+        val text = VoiceErrors.candidates(partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)).firstOrNull() ?: return
+        if (context.hasActiveReactInstance()) {
+          context.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java).emit("posVoicePartial", text)
+        }
+      }
+      override fun onEvent(eventType: Int, params: Bundle?) {}
+    })
+    try { recognizer.startListening(speechIntent(language, preferOffline)) }
+    catch (_: Exception) { finishVoice(error = "Pengenalan suara tidak dapat dimulai.") }
+  }
+  @ReactMethod
+  fun openVoiceSettings(promise: Promise) {
+    val activity = context.currentActivity
+    if (activity == null) { promise.reject("VOICE", "Aplikasi belum aktif."); return }
+    activity.runOnUiThread {
+      try {
+        activity.startActivity(Intent("android.settings.VOICE_INPUT_SETTINGS"))
+        promise.resolve(null)
+      } catch (_: Exception) {
+        try {
+          activity.startActivity(Intent(Settings.ACTION_SETTINGS))
+          promise.resolve(null)
+        } catch (_: Exception) {
+          promise.reject("VOICE", "Pengaturan suara tidak dapat dibuka.")
+        }
+      }
+    }
+  }
+  @ReactMethod
+  fun stopSpeech(promise: Promise) {
+    mainHandler.post { try { speechRecognizer?.stopListening() } catch (_: Exception) {}; promise.resolve(null) }
+  }
+  @ReactMethod
+  fun cancelSpeech(promise: Promise) {
+    mainHandler.post { try { speechRecognizer?.cancel() } catch (_: Exception) {}; finishVoice(results = emptyList()); promise.resolve(null) }
   }
   @ReactMethod
   fun scanBarcode(promise: Promise) {
     val activity = context.currentActivity
     if (activity == null) { promise.reject("CAMERA", "Aplikasi belum aktif."); return }
     activity.runOnUiThread {
-      if (scanPromise != null || filePromise != null) { promise.reject("CAMERA", "Pemindaian masih berjalan."); return@runOnUiThread }
+      if (scanPromise != null || filePromise != null || voicePromise != null) { promise.reject("CAMERA", "Pemindaian masih berjalan."); return@runOnUiThread }
       if (context.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
         promise.reject("CAMERA", "Izin kamera belum diberikan."); return@runOnUiThread
       }
@@ -113,7 +225,7 @@ class PosDeviceModule(private val context: ReactApplicationContext) : ReactConte
     val activity = context.currentActivity
     if (activity == null) { promise.reject("FILE", "Aplikasi belum aktif."); return }
     activity.runOnUiThread {
-      if (scanPromise != null || filePromise != null) { promise.reject("FILE", "Operasi perangkat masih berjalan."); return@runOnUiThread }
+      if (scanPromise != null || filePromise != null || voicePromise != null) { promise.reject("FILE", "Operasi perangkat masih berjalan."); return@runOnUiThread }
       filePromise = promise; fileText = text; fileLimit = limit
       try { activity.startActivityForResult(intent, request) }
       catch (_: Exception) { filePromise = null; fileText = null; promise.reject("FILE", "Pemilih file tidak dapat dibuka.") }

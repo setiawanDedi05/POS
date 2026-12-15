@@ -14,6 +14,10 @@ export interface DeviceAPI {
   pickTextFile(maxBytes:number): Promise<string|null>;
   saveTextFile(name:string,mime:string,text:string):Promise<boolean>;
   scanBarcode(): Promise<string | null>;
+  listenSpeech(): Promise<string[]>;
+  stopSpeech(): Promise<void>;
+  cancelSpeech(): Promise<void>;
+  openVoiceSettings(): Promise<void>;
 }
 const Device = NativeModules.PosDevice as DeviceAPI;
 export default Device;
