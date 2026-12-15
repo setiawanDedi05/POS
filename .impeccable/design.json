@@ -1,0 +1,343 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T13:42:23.032543+00:00",
+  "title": "Sistem desain POS",
+  "extensions": {
+    "source": "Native React Native tokens; dp/sp are canonical. HTML previews approximate native primitives.",
+    "shadows": [],
+    "breakpoints": [],
+    "motion": [
+      {
+        "name": "sheet-slide",
+        "value": "React Native Modal animationType=slide",
+        "purpose": "Membuka sheet layar penuh; durasi mengikuti platform."
+      }
+    ],
+    "contrast": [
+      {
+        "foreground": "ink",
+        "background": "paper",
+        "ratio": 14.47
+      },
+      {
+        "foreground": "muted",
+        "background": "paper",
+        "ratio": 5.51
+      },
+      {
+        "foreground": "muted",
+        "background": "background",
+        "ratio": 5.04
+      },
+      {
+        "foreground": "paper",
+        "background": "primary",
+        "ratio": 7.25
+      },
+      {
+        "foreground": "primary-ink",
+        "background": "selected",
+        "ratio": 8.52
+      },
+      {
+        "foreground": "paid-ink",
+        "background": "paid",
+        "ratio": 6.29
+      },
+      {
+        "foreground": "debt-ink",
+        "background": "debt",
+        "ratio": 6.07
+      },
+      {
+        "foreground": "danger-ink",
+        "background": "danger",
+        "ratio": 5.89
+      }
+    ],
+    "colorMeta": {
+      "primary": {
+        "canonical": "#17624F",
+        "displayName": "primary",
+        "role": "interface",
+        "tonalRamp": [
+          "#18342D",
+          "#196B57",
+          "#24997B",
+          "#30CAA3",
+          "#5ED9BA",
+          "#8FE5CF",
+          "#C1F0E4",
+          "#EEF7F5"
+        ],
+        "tonalRampSource": "Synthesized preview ramp; only canonical value is used by the native app."
+      },
+      "primary-ink": {
+        "canonical": "#124B3D",
+        "displayName": "primary-ink",
+        "role": "interface",
+        "tonalRamp": [
+          "#18342D",
+          "#1A6B57",
+          "#25987C",
+          "#30CAA4",
+          "#5FD9BB",
+          "#90E4D0",
+          "#C1F0E5",
+          "#EEF7F5"
+        ],
+        "tonalRampSource": "Synthesized preview ramp; only canonical value is used by the native app."
+      },
+      "ink": {
+        "canonical": "#242B28",
+        "displayName": "ink",
+        "role": "interface",
+        "tonalRamp": [
+          "#242827",
+          "#3C4843",
+          "#566760",
+          "#72887F",
+          "#93A49D",
+          "#B4C0BB",
+          "#D5DCD9",
+          "#F2F3F2"
+        ],
+        "tonalRampSource": "Synthesized preview ramp; only canonical value is used by the native app."
+      },
+      "muted": {
+        "canonical": "#626B65",
+        "displayName": "muted",
+        "role": "interface",
+        "tonalRamp": [
+          "#252726",
+          "#3F4541",
+          "#5A625D",
+          "#77827B",
+          "#97A09A",
+          "#B7BDB9",
+          "#D7DAD8",
+          "#F2F3F2"
+        ],
+        "tonalRampSource": "Synthesized preview ramp; only canonical value is used by the native app."
+      },
+      "border": {
+        "canonical": "#D6DCD6",
+        "displayName": "border",
+        "role": "interface",
+        "tonalRamp": [
+          "#242824",
+          "#3D483D",
+          "#576657",
+          "#738773",
+          "#94A394",
+          "#B5C0B5",
+          "#D6DCD6",
+          "#F2F3F2"
+        ],
+        "tonalRampSource": "Synthesized preview ramp; only canonical value is used by the native app."
+      },
+      "background": {
+        "canonical": "#F5F5F0",
+        "displayName": "background",
+        "role": "interface",
+        "tonalRamp": [
+          "#2B2B22",
+          "#505035",
+          "#71714B",
+          "#969664",
+          "#AFAF88",
+          "#C8C8AC",
+          "#E0E0D1",
+          "#F4F4F1"
+        ],
+        "tonalRampSource": "Synthesized preview ramp; only canonical value is used by the native app."
+      },
+      "paper": {
+        "canonical": "#FFFFFF",
+        "displayName": "paper",
+        "role": "interface",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5E5E5E",
+          "#7D7D7D",
+          "#9C9C9C",
+          "#BABABA",
+          "#D9D9D9",
+          "#F2F2F2"
+        ],
+        "tonalRampSource": "Synthesized preview ramp; only canonical value is used by the native app."
+      },
+      "selected": {
+        "canonical": "#E6EFE9",
+        "displayName": "selected",
+        "role": "interface",
+        "tonalRamp": [
+          "#212B25",
+          "#34513D",
+          "#4A7357",
+          "#629874",
+          "#86B194",
+          "#ABC9B5",
+          "#D0E1D6",
+          "#F1F4F2"
+        ],
+        "tonalRampSource": "Synthesized preview ramp; only canonical value is used by the native app."
+      },
+      "paid": {
+        "canonical": "#E4F2E9",
+        "displayName": "paid",
+        "role": "semantic",
+        "tonalRamp": [
+          "#1E2E24",
+          "#2B5A3C",
+          "#3D7F55",
+          "#51A970",
+          "#79BE92",
+          "#A2D2B3",
+          "#CBE6D5",
+          "#F0F5F1"
+        ],
+        "tonalRampSource": "Synthesized preview ramp; only canonical value is used by the native app."
+      },
+      "paid-ink": {
+        "canonical": "#23623E",
+        "displayName": "paid-ink",
+        "role": "semantic",
+        "tonalRamp": [
+          "#1B3125",
+          "#23623E",
+          "#328B58",
+          "#42B874",
+          "#6CCB95",
+          "#9ADBB5",
+          "#C7EBD6",
+          "#EFF6F2"
+        ],
+        "tonalRampSource": "Synthesized preview ramp; only canonical value is used by the native app."
+      },
+      "debt": {
+        "canonical": "#FFF0D6",
+        "displayName": "debt",
+        "role": "semantic",
+        "tonalRamp": [
+          "#3D2C0F",
+          "#855400",
+          "#BD7800",
+          "#FA9E00",
+          "#FFB638",
+          "#FFCD75",
+          "#FFE3B2",
+          "#FAF4EB"
+        ],
+        "tonalRampSource": "Synthesized preview ramp; only canonical value is used by the native app."
+      },
+      "debt-ink": {
+        "canonical": "#805015",
+        "displayName": "debt-ink",
+        "role": "semantic",
+        "tonalRamp": [
+          "#372816",
+          "#724713",
+          "#A2651B",
+          "#D78623",
+          "#E3A354",
+          "#ECBF89",
+          "#F4DCBD",
+          "#F8F3ED"
+        ],
+        "tonalRampSource": "Synthesized preview ramp; only canonical value is used by the native app."
+      },
+      "danger": {
+        "canonical": "#FCE8EA",
+        "displayName": "danger",
+        "role": "semantic",
+        "tonalRamp": [
+          "#381518",
+          "#750F19",
+          "#A71624",
+          "#DD1D30",
+          "#E84F5E",
+          "#EF8590",
+          "#F6BBC1",
+          "#F8ECEE"
+        ],
+        "tonalRampSource": "Synthesized preview ramp; only canonical value is used by the native app."
+      },
+      "danger-ink": {
+        "canonical": "#A52D39",
+        "displayName": "danger-ink",
+        "role": "semantic",
+        "tonalRamp": [
+          "#33191C",
+          "#681C24",
+          "#942833",
+          "#C43644",
+          "#D4636E",
+          "#E1939B",
+          "#EFC3C7",
+          "#F7EEEF"
+        ],
+        "tonalRampSource": "Synthesized preview ramp; only canonical value is used by the native app."
+      }
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "description": "Pratinjau HTML dari primitive React Native; bukan implementasi aplikasi.",
+      "html": "<button class=\"ds-primary-button\">Simpan</button>",
+      "css": ".ds-primary-button {background:#17624F;color:#FFFFFF;border:1px solid #D6DCD6;border-radius:10px;min-height:48px;padding:10px 12px;font:700 14px system-ui;} .ds-primary-button:hover {filter:brightness(.98)} .ds-primary-button:focus-visible {outline:2px solid #17624F;outline-offset:2px} .ds-primary-button:active {opacity:.75}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "description": "Pratinjau HTML dari primitive React Native; bukan implementasi aplikasi.",
+      "html": "<button class=\"ds-secondary-button\">Simpan</button>",
+      "css": ".ds-secondary-button {background:#FFFFFF;color:#124B3D;border:1px solid #D6DCD6;border-radius:10px;min-height:48px;padding:10px 12px;font:700 14px system-ui;} .ds-secondary-button:hover {filter:brightness(.98)} .ds-secondary-button:focus-visible {outline:2px solid #17624F;outline-offset:2px} .ds-secondary-button:active {opacity:.75}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "description": "Pratinjau HTML dari primitive React Native; bukan implementasi aplikasi.",
+      "html": "<button class=\"ds-danger-button\">Simpan</button>",
+      "css": ".ds-danger-button {background:#FCE8EA;color:#A52D39;border:1px solid #D6DCD6;border-radius:10px;min-height:48px;padding:10px 12px;font:700 14px system-ui;} .ds-danger-button:hover {filter:brightness(.98)} .ds-danger-button:focus-visible {outline:2px solid #17624F;outline-offset:2px} .ds-danger-button:active {opacity:.75}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "description": "Pratinjau HTML dari primitive React Native; bukan implementasi aplikasi.",
+      "html": "<input class=\"ds-input\" aria-label=\"Nama produk\" value=\"Kopi susu\" />",
+      "css": ".ds-input {background:#FFFFFF;color:#242B28;border:1px solid #D6DCD6;border-radius:10px;min-height:52px;padding:10px 12px;font:700 14px system-ui;} .ds-input:hover {filter:brightness(.98)} .ds-input:focus-visible {outline:2px solid #17624F;outline-offset:2px} .ds-input:active {opacity:.75}"
+    },
+    {
+      "name": "Selected Chip",
+      "kind": "chip",
+      "description": "Pratinjau HTML dari primitive React Native; bukan implementasi aplikasi.",
+      "html": "<button class=\"ds-selected-chip\">Lunas</button>",
+      "css": ".ds-selected-chip {background:#E6EFE9;color:#124B3D;border:1px solid #D6DCD6;border-radius:8px;min-height:48px;padding:10px 12px;font:700 14px system-ui;} .ds-selected-chip:hover {filter:brightness(.98)} .ds-selected-chip:focus-visible {outline:2px solid #17624F;outline-offset:2px} .ds-selected-chip:active {opacity:.75}"
+    }
+  ],
+  "narrative": {
+    "overview": "Mode **Operate**: kasir menyelesaikan pekerjaan berulang pada Android portrait. Arah yang disetujui pengguna adalah permukaan netral hangat dan bersih, satu aksen kuat, border tipis, tab docked ringkas, serta daftar lebih rapat. Hierarki datang dari ukuran teks, jarak, dan warna permukaan.\n\nDokumen ini mencatat implementasi di `src/ui/theme.ts`, `shared.tsx`, `PosApp.tsx`, `Catalog.tsx`, dan `Reports.tsx`. Kebutuhan produk tetap mengikuti `docs/REQUIREMENTS.md` dan `AGENTS.md`. Ukuran layout React Native di sini adalah dp; ukuran font mengikuti skala teks sistem (sp). Belum ada nama metafora kreatif tambahan yang disetujui.",
+    "keyCharacteristics": [
+      "Permukaan putih dengan aksen hijau tua dan border datar.",
+      "Nominal tabular, label Indonesia, dan status yang terbaca lewat teks.",
+      "Kepadatan daftar meningkat tanpa mengecilkan kontrol sentuh bersama."
+    ],
+    "dos": [
+      "Do gunakan border 1dp dan aksen primary untuk hierarki tindakan.",
+      "Do pertahankan label status dan kontrol sentuh bersama minimal 48dp.",
+      "Do gunakan nominal tabular dan pasangan warna teks semantik.",
+      "Do bedakan bukti pemeriksaan kode, emulator, dan printer fisik."
+    ],
+    "donts": [
+      "Don't tambahkan shadow dekoratif pada kartu dan kontrol bersama.",
+      "Don't gunakan warna status sebagai satu-satunya informasi.",
+      "Don't menyiratkan transfer/QRIS telah diverifikasi penyedia.",
+      "Don't menerapkan palet aplikasi ke barcode atau struk cetak."
+    ],
+    "rules": []
+  }
+}
