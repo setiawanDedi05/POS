@@ -119,7 +119,7 @@ export function VoiceOrderSheet({store, initialText = '', autoListen = true, onA
   return (
     <Sheet title="Catat dengan suara" onClose={closeSheet}>
       <Page>
-        <Card tone={listening ? 'mint' : 'lavender'}>
+        <Card tone={listening ? 'mint' : 'paper'}>
           {listening ? (
             <View style={{gap: 12}}>
               <View style={ui.row}>
@@ -133,7 +133,7 @@ export function VoiceOrderSheet({store, initialText = '', autoListen = true, onA
               </View>
             </View>
           ) : (
-            <View style={{gap: 10}}>
+            <View style={[ui.compactCard,{gap: 8}]}>
               <Text style={ui.muted}>Sebutkan beberapa barang sekaligus (misal: "sampurna mild 2 bungkus aqua 1 botol"), atau ketuk Tambah suara untuk menambah ucapan lagi.</Text>
               {text.trim() ? (
                 <View style={ui.row}>
@@ -179,7 +179,7 @@ export function VoiceOrderSheet({store, initialText = '', autoListen = true, onA
               const chosen = selectedProduct(index);
               const qty = itemQty(index);
               return (
-                <Card key={`${index}-${item.raw}`} style={{gap: 10}}>
+                <Card key={`${index}-${item.raw}`} style={[ui.compactCard,{gap: 8}]}>
                   <View style={ui.between}>
                     <View style={ui.fill}>
                       <Text style={ui.label}>Ucapan: "{item.raw}"</Text>
