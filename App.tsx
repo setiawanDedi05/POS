@@ -5,7 +5,7 @@ import Device from './src/adapters/PosDevice';
 import { database } from './src/data/database';
 import type { Store } from './src/data/store';
 import {PosApp} from './src/ui/PosApp';
-import {Button, Field, IconTile} from './src/ui/shared';
+import {Button, Field} from './src/ui/shared';
 import {Icon} from './src/ui/Icon';
 import {clay, colors} from './src/ui/theme';
 
@@ -43,12 +43,8 @@ export function Home() {
   if (!store || hasPin === undefined) return <View style={s.center}><ActivityIndicator color={colors.primary} accessibilityLabel="Membuka aplikasi" /></View>;
   if (unlocked) return <PosApp store={store} onLock={()=>setUnlocked(false)} />;
   return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}>
-    <View style={s.illustration}>
-      <View style={s.halo}/><View style={s.brand}><Icon name="store" size={50} color={colors.primary}/></View>
-      <View style={{position:'absolute',left:10,top:6,transform:[{rotate:'-12deg'}]}}><IconTile icon="receipt" tone="peach" size={50}/></View>
-      <View style={{position:'absolute',right:4,bottom:5,transform:[{rotate:'12deg'}]}}><IconTile icon="wallet" tone="mint" size={48}/></View>
-    </View>
-    <Text style={s.eyebrow}>TOKO RAPI. JUALAN NYAMAN.</Text>
+    <View style={s.brand}><Icon name="store" size={32} color={colors.primary}/></View>
+    {hasPin&&<Text style={s.storeName}>{store.setting('storeName')||'Toko saya'}</Text>}
     <Text style={s.title}>{hasPin?'Selamat datang kembali':'Siapkan toko Anda'}</Text>
     <Text style={s.body}>{hasPin?'Masukkan PIN untuk membuka toko.':'Buat PIN 6 angka. Simpan baik-baik; tidak tersedia fitur lupa PIN.'}</Text>
     <View style={s.card}>
@@ -64,10 +60,8 @@ export default function App() {
   return <SafeAreaProvider><StatusBar barStyle="dark-content" /><SafeAreaView style={s.safe}><Home /></SafeAreaView></SafeAreaProvider>;
 }
 export const s = StyleSheet.create({
-  safe:{flex:1,backgroundColor:colors.background},page:{flexGrow:1,justifyContent:'center',padding:26,paddingBottom:36,gap:15},center:{flex:1,justifyContent:'center',padding:24,gap:12,backgroundColor:colors.background},
-  illustration:{alignSelf:'center',width:210,height:154,alignItems:'center',justifyContent:'center',marginTop:12,marginBottom:8},
-  halo:{position:'absolute',width:150,height:150,borderRadius:75,backgroundColor:'#E9DDF4'},
-  brand:{...clay,width:112,height:112,borderRadius:38,backgroundColor:colors.paper,alignItems:'center',justifyContent:'center',transform:[{rotate:'-5deg'}]},
-  eyebrow:{fontSize:10,letterSpacing:1.8,fontWeight:'800',color:colors.primary},title:{fontSize:33,lineHeight:40,fontWeight:'800',letterSpacing:-1.2,color:colors.ink},body:{fontSize:14,lineHeight:22,color:colors.muted},
-  card:{...clay,padding:22,borderRadius:28,backgroundColor:colors.paper,gap:20},
+  safe:{flex:1,backgroundColor:colors.background},page:{flexGrow:1,justifyContent:'center',padding:20,paddingBottom:36,gap:15},center:{flex:1,justifyContent:'center',padding:24,gap:12,backgroundColor:colors.background},
+  brand:{width:56,height:56,borderRadius:12,backgroundColor:colors.lavender,alignItems:'center',justifyContent:'center'},
+  storeName:{fontSize:18,fontWeight:'700',color:colors.ink},title:{fontSize:28,lineHeight:34,fontWeight:'800',letterSpacing:-0.6,color:colors.ink},body:{fontSize:14,lineHeight:22,color:colors.muted},
+  card:{...clay,padding:16,borderRadius:14,backgroundColor:colors.paper,gap:20},
 });
