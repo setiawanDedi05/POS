@@ -1,21 +1,9 @@
 import type {ViewStyle} from 'react-native';
 export const colors={
-  primary:'#7052AA',primaryInk:'#54377F',ink:'#352C46',muted:'#746B80',border:'#E2D8EB',
-  background:'#F2EDF6',paper:'#FCF9FF',lavender:'#E9DDF7',mint:'#DDF0E7',mintInk:'#2C6A55',
-  peach:'#FBE6D8',peachInk:'#865433',red:'#A43D59',pink:'#F9E1E8',white:'#FFFFFF',
+  primary:'#17624F',primaryInk:'#124B3D',ink:'#242B28',muted:'#626B65',border:'#D6DCD6',
+  background:'#F5F5F0',paper:'#FFFFFF',lavender:'#E6EFE9',mint:'#E4F2E9',mintInk:'#23623E',
+  peach:'#FFF0D6',peachInk:'#805015',red:'#A52D39',pink:'#FCE8EA',white:'#FFFFFF',
 };
-// Android 10+ renders inset shadows; elevation retains depth on older supported devices.
-export const clay:ViewStyle={
-  borderWidth:2,borderColor:'#FFFFFF',borderRadius:26,
-  elevation:2,
-  boxShadow:[
-    {offsetX:3,offsetY:6,blurRadius:12,color:'#64517B20'},
-    {offsetX:-3,offsetY:-3,blurRadius:8,color:'#FFFFFFB3'},
-    {offsetX:0,offsetY:2,blurRadius:3,color:'#FFFFFFD9',inset:true},
-    {offsetX:0,offsetY:-3,blurRadius:5,color:'#79658D12',inset:true},
-  ],
-};
-export const recessed:ViewStyle={
-  borderWidth:1.5,borderColor:'#FFFFFF',borderRadius:18,backgroundColor:'#EEE7F4',
-  boxShadow:[{offsetX:2,offsetY:3,blurRadius:5,color:'#75618C18',inset:true},{offsetX:-2,offsetY:-2,blurRadius:4,color:'#FFFFFFCC',inset:true}],
-};
+// Shared surface tokens retain existing callers without decorative elevation.
+export const clay:ViewStyle={borderWidth:1,borderColor:colors.border,borderRadius:14};
+export const recessed:ViewStyle={borderWidth:1,borderColor:colors.border,borderRadius:10,backgroundColor:colors.paper};
