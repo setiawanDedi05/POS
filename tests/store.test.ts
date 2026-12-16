@@ -327,3 +327,26 @@ test('delete removes unused products but preserves sold products, debt and immut
   assert.equal(store.sales().length,1);
   assert.equal(store.snapshot().tables.products.length,1);
 });
+
+test('recent sales stay ordered by creation and expose current debt/cancellation without changing records',()=>{
+  const {store,native,day}=fixture();
+  const customer=store.addCustomer('Pelanggan uji');
+  const old=store.checkout('recent-old',cart(10000),null,10000,'Tunai');
+  day(2);const debt=store.checkout('recent-debt',cart(20000),customer,5000,'Tunai');
+  day(3);const cancelled=store.checkout('recent-cancelled',cart(10000),null,10000,'Tunai');
+  day(4);const paid=store.checkout('recent-paid',cart(30000),null,30000,'Transfer');
+  day(5);store.cancelSale(cancelled,'Salah transaksi uji','Tunai');
+  store.payDebt('recent-repayment',customer,5000,'Tunai','Pelunasan sebagian');
+  const before=store.snapshot();
+  const recent=store.sales().slice(0,3);
+  assert.deepEqual(recent.map(s=>s.id),[paid,cancelled,debt]);
+  assert.ok(!recent.some(s=>s.id===old));
+  assert.equal(recent[0].balance,0);
+  assert.equal(recent[0].total,30000);
+  assert.ok(recent[1].cancelled_at);
+  assert.equal(recent[1].total,10000);
+  assert.equal(recent[2].balance,10000);
+  assert.equal(recent[2].customer_name,'Pelanggan uji');
+  assert.deepEqual(store.snapshot(),before);
+  native.close();
+});

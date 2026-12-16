@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {Alert, BackHandler, FlatList, Pressable, SectionList, StyleSheet, Switch, Text, View} from 'react-native';
-import {Icon, type IconName} from './Icon';
+import {Icon} from './Icon';
+import {FloatingActions, type FloatingAction} from './FloatingActions';
 import {SwipeReveal} from './SwipeReveal';
 import {ConfirmationDialog} from './ConfirmationDialog';
 import {scanProductBarcode} from '../adapters/camera';
@@ -103,13 +104,13 @@ export function Cashier({store,cart,onCart,checkoutKey,onComplete,onChanged}:{st
   const [actionsOpen,setActionsOpen]=useState(false),[swipe,setSwipe]=useState<string>(),[footerHeight,setFooterHeight]=useState(96);
   const scanLock=useRef(false);
   useEffect(()=>{
-    if(!actionsOpen&&!swipe)return;
-    const subscription=BackHandler.addEventListener('hardwareBackPress',()=>{setActionsOpen(false);setSwipe(undefined);return true;});
+    if(!swipe)return;
+    const subscription=BackHandler.addEventListener('hardwareBackPress',()=>{setSwipe(undefined);return true;});
     return ()=>subscription.remove();
-  },[actionsOpen,swipe]);
+  },[swipe]);
   function clearCart() {setConfirmClear(true);}
   function change(item:CartItem,qty:number) {try{onCart(changeQuantity(cart,item.key,qty));}catch(e){showError(e);}}
-  const actions:{title:string;icon:IconName;right:number;bottom:number;run:()=>void;disabled?:boolean}[]=[
+  const actions:FloatingAction[]=[
     {title:'Pilih produk',icon:'package',right:112,bottom:12,run:()=>setPicker(true)},
     {title:'Catat suara',icon:'mic',right:96,bottom:72,run:()=>{setVoiceInitial('');setVoiceAutoListen(true);setVoice(true);}},
     {title:'Custom',icon:'edit',right:52,bottom:104,run:()=>{setVoiceInitial('');setCustomPrefill(undefined);setCustom(true);}},
@@ -174,11 +175,7 @@ export function Cashier({store,cart,onCart,checkoutKey,onComplete,onChanged}:{st
         </View>
       </SwipeReveal>
     </View>
-    {actionsOpen&&<Pressable accessibilityRole="button" accessibilityLabel="Tutup menu aksi kasir" onPress={()=>setActionsOpen(false)} style={StyleSheet.absoluteFill}/>}
-    <View accessibilityViewIsModal={actionsOpen} style={{position:'absolute',right:24,bottom:footerHeight+24,width:60,height:60}}>
-      {actionsOpen&&actions.map(action=><Pressable key={action.icon} accessibilityRole="button" accessibilityLabel={action.title} accessibilityState={{disabled:!!action.disabled}} disabled={action.disabled} onPress={()=>{setActionsOpen(false);setSwipe(undefined);action.run();}} style={({pressed})=>[cash.radial,{right:action.right,bottom:action.bottom},pressed&&ui.pressed,action.disabled&&ui.disabled]}><Icon name={action.icon} size={25} color="#7500ED"/></Pressable>)}
-      <Pressable accessibilityRole="button" accessibilityLabel={actionsOpen?'Tutup aksi kasir':'Buka aksi kasir'} accessibilityState={{expanded:actionsOpen}} onPress={()=>{setSwipe(undefined);setActionsOpen(!actionsOpen);}} style={({pressed})=>[cash.fab,pressed&&ui.pressed]}><Icon name={actionsOpen?'close':'plus'} size={32} color="#FFFFFF"/></Pressable>
-    </View>
+    <FloatingActions open={actionsOpen} label="aksi kasir" bottom={footerHeight+24} actions={actions} onClose={()=>setActionsOpen(false)} onToggle={()=>{setSwipe(undefined);setActionsOpen(!actionsOpen);}}/>
     {confirmClear&&<ConfirmationDialog title="Kosongkan keranjang?" message="Semua barang akan dikeluarkan dari keranjang. Produk custom yang belum dibayar belum tersimpan ke katalog." summary={`${cart.length} jenis produk · ${cart.reduce((sum,item)=>sum+item.qty,0)} barang\nTotal ${rupiah(cartTotal(cart))}`} confirmLabel="Ya, kosongkan" destructive onCancel={()=>setConfirmClear(false)} onConfirm={()=>{onCart([]);setSwipe(undefined);setConfirmClear(false);}}/>}
     {picker && <ProductPicker store={store} onChoose={add} onClose={()=>setPicker(false)} />}
     {voice && <VoiceOrderSheet store={store} initialText={voiceInitial} autoListen={voiceAutoListen} onAddItems={addVoiceSelections} onCustom={openCustomFromVoice} onClose={()=>{setVoice(false);setVoiceInitial('');}} />}
@@ -194,5 +191,4 @@ const cash=StyleSheet.create({
   product:{minHeight:84,borderRadius:18,borderWidth:1,borderColor:'#EDE5FA',backgroundColor:'#FDFBFF',paddingHorizontal:12,paddingVertical:6,flexDirection:'row',alignItems:'center',gap:10},thumbnail:{width:48,height:56,borderRadius:12,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center'},name:{fontSize:14,lineHeight:16,fontWeight:'700',color:'#141026'},description:{fontSize:11,lineHeight:13,color:'#777080'},unitPrice:{fontSize:16,lineHeight:20,fontWeight:'700',color:'#7500ED',fontVariant:['tabular-nums']},subtotal:{fontSize:16,lineHeight:20,fontWeight:'700',color:'#141026',fontVariant:['tabular-nums']},
   quantity:{flexDirection:'row',borderRadius:24,borderWidth:1,borderColor:'#F0E8FF',backgroundColor:'#FCF8FF'},quantityButton:{width:48,minHeight:48,alignItems:'center',justifyContent:'center'},quantityText:{width:44,textAlign:'center',fontSize:16,fontWeight:'700',color:'#141026',fontVariant:['tabular-nums']},
   footer:{paddingHorizontal:10,paddingTop:8,paddingBottom:8},payment:{minHeight:72,borderRadius:18,backgroundColor:'#FDFBFF',padding:14,flexDirection:'row',alignItems:'center',gap:12},paymentLabel:{fontSize:11,lineHeight:16,color:'#777080'},total:{fontSize:23,lineHeight:29,fontWeight:'800',color:'#141026',fontVariant:['tabular-nums']},payButton:{minHeight:48,borderRadius:15,backgroundColor:'#7500ED',paddingHorizontal:14,flexDirection:'row',alignItems:'center',gap:8},payText:{fontSize:15,fontWeight:'700',color:'#FFFFFF'},
-  fab:{width:60,height:60,borderRadius:30,backgroundColor:'#7500ED',alignItems:'center',justifyContent:'center',elevation:6,shadowColor:'#6111C7',shadowOpacity:0.2,shadowRadius:10,shadowOffset:{width:0,height:5}},radial:{position:'absolute',width:48,height:48,borderRadius:24,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center',elevation:4,shadowColor:'#6111C7',shadowOpacity:0.12,shadowRadius:10,shadowOffset:{width:0,height:5}},
 });

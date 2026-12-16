@@ -11,6 +11,7 @@ import {ProductBarcodePrint} from './ProductBarcodePrint';
 import {Barcode} from './Barcode';
 import {categoryTone} from '../domain/productGroups';
 import {Icon} from './Icon';
+import {FloatingActions, type FloatingAction} from './FloatingActions';
 import {productConflict} from '../domain/productValidation';
 
 function CategoryTab({name,count,active,width,onPress}:{name:string|null;count:number;active:boolean;width:number;onPress:()=>void}) {
@@ -116,6 +117,7 @@ export function Catalog({store,onChanged,onBack,onCashier}:{store:Store;onChange
   const [search,setSearch]=useState(''),[all,setAll]=useState(false),[form,setForm]=useState<Product|null|undefined>(),[printProduct,setPrintProduct]=useState<Product>(),[batchPrint,setBatchPrint]=useState(false),[manage,setManage]=useState(false);
   const products=store.products(search,all);
   const [category,setCategory]=useState<string|null>(null),[pickCategory,setPickCategory]=useState(false);
+  const [toolsOpen,setToolsOpen]=useState(false);
   const [actions,setActions]=useState<string>();
   const [detail,setDetail]=useState<Product>();
   const selectedProduct=products.find(p=>p.id===actions);
@@ -139,15 +141,22 @@ export function Catalog({store,onChanged,onBack,onCashier}:{store:Store;onChange
     const used=store.productHasSales(product.id);
     Alert.alert('Hapus produk?',used?`${product.name} sudah pernah terjual. Produk akan dinonaktifkan agar riwayat transaksi tetap aman. Tersedia kembali melalui tampilan produk nonaktif.`:`${product.name} belum pernah terjual dan akan dihapus permanen.`,[{text:'Batal',style:'cancel'},{text:used?'Nonaktifkan':'Hapus',style:'destructive',onPress:()=>{try{store.deleteProduct(product.id);onChanged();}catch(e){showError(e);}}}]);
   }
+  const tools:FloatingAction[]=[
+    {title:'Tambah produk',icon:'plus',right:108,bottom:12,run:()=>setForm(null)},
+    {title:'Kelola & cetak',icon:'printer',right:76,bottom:82,run:()=>setManage(true)},
+    {title:'Pilih kategori produk',icon:'tag',right:8,bottom:116,run:()=>setPickCategory(true)},
+  ];
   return <Animated.View style={[ui.fill,{opacity:transition,backgroundColor:'#FFFFFF'}]}>
+    <View style={ui.fill} importantForAccessibility={toolsOpen?'no-hide-descendants':'auto'}>
     <View style={{height:50,flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:8}}>
       <Pressable accessibilityRole="button" accessibilityLabel="Kembali ke Beranda" onPress={onBack} style={{width:48,height:48,alignItems:'center',justifyContent:'center'}}><Icon name="backSmall" size={22} color="#201C2B"/></Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Produk, buka pengelolaan katalog" onPress={()=>setManage(true)} style={{position:'absolute',left:64,right:64,minHeight:48,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:22,lineHeight:28,fontWeight:'700',color:'#201C2B',includeFontPadding:false}}>Produk</Text></Pressable>
+      <View pointerEvents="none" style={{position:'absolute',left:64,right:64,minHeight:48,alignItems:'center',justifyContent:'center'}}><Text accessibilityRole="header" style={{fontSize:22,lineHeight:28,fontWeight:'700',color:'#201C2B',includeFontPadding:false}}>Produk</Text></View>
       <Pressable accessibilityRole="button" accessibilityLabel="Buka keranjang" onPress={onCashier} style={{width:64,height:48,alignItems:'center',justifyContent:'center'}}><Icon name="cart" size={24} color="#7028FF"/></Pressable>
     </View>
-    <View style={{height:56,paddingHorizontal:28,flexDirection:'row',alignItems:'center',gap:12}}><Icon name="search" size={24} color="#817A8F"/><TextInput accessibilityLabel="Cari produk" value={search} onChangeText={value=>{setSearch(value);setActions(undefined);}} placeholder="Cari produk..." placeholderTextColor="#817A8F" selectionColor={colors.primary} style={{flex:1,minHeight:48,fontSize:14,color:'#201C2B',padding:0}}/></View>
+    <View style={{height:52,paddingHorizontal:16,flexDirection:'row',alignItems:'center',gap:8}}><Icon name="search" size={22} color="#817A8F"/><TextInput accessibilityLabel="Cari produk" value={search} onChangeText={value=>{setSearch(value);setActions(undefined);}} placeholder="Cari produk..." placeholderTextColor="#817A8F" selectionColor={colors.primary} style={{flex:1,minWidth:0,minHeight:48,fontSize:14,color:'#201C2B',padding:0}}/></View>
+
     <View style={{height:72,marginHorizontal:16}}><View pointerEvents="none" style={{position:'absolute',bottom:0,left:0,right:0,height:58,borderRadius:18,borderWidth:1.5,borderColor:'#DFDDE7',backgroundColor:'#EEECF3'}}/><ScrollView horizontal accessibilityRole="tablist" showsHorizontalScrollIndicator={false} contentContainerStyle={{alignItems:'flex-end'}}>{[null,...store.categories().map(c=>c.name)].map(name=><CategoryTab key={name??'all'} name={name} count={name===null?products.length:products.filter(p=>p.category===name).length} active={category===name} width={(width-32)/3} onPress={()=>selectCategory(name)}/>)}</ScrollView></View>
-    <FlatList numColumns={3} columnWrapperStyle={{gap:8}} data={visibleProducts} keyExtractor={p=>p.id} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:16,paddingTop:12,paddingBottom:24,gap:11}}
+    <FlatList numColumns={3} columnWrapperStyle={{gap:8}} data={visibleProducts} keyExtractor={p=>p.id} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:16,paddingTop:12,paddingBottom:108,gap:11}}
       ListEmptyComponent={<Empty title={search ? 'Produk tidak ditemukan' : category ? 'Belum ada produk di kategori ini' : 'Belum ada produk'} body="Tambahkan produk di sini atau masukkan produk custom saat transaksi." />}
       renderItem={({item:p,index})=><Pressable
         accessibilityRole="button"
@@ -160,6 +169,8 @@ export function Catalog({store,onChanged,onBack,onCashier}:{store:Store;onChange
         <Text numberOfLines={2} style={{fontSize:12,lineHeight:15,fontWeight:'700',color:'#201C2B',includeFontPadding:false,marginTop:8,height:30}}>{p.name}{p.active?'':' · Nonaktif'}</Text>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{fontSize:14,lineHeight:18,fontWeight:'700',color:'#FF1530',includeFontPadding:false,marginTop:4,fontVariant:['tabular-nums']}}>{rupiah(p.price).replace(/^Rp\s+/,'Rp')}</Text>
       </Pressable>} />
+    </View>
+    <FloatingActions open={toolsOpen} label="aksi produk" icon="packagePlus" actions={tools} onClose={()=>setToolsOpen(false)} onToggle={()=>{setActions(undefined);setToolsOpen(!toolsOpen);}}/>
     {selectedProduct&&<Modal transparent animationType="slide" onRequestClose={()=>setActions(undefined)}><View style={{flex:1,justifyContent:'flex-end'}}><Pressable accessibilityRole="button" accessibilityLabel="Tutup aksi produk" onPress={()=>setActions(undefined)} style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'#201C2B5C'}}/><View accessibilityViewIsModal style={{backgroundColor:colors.paper,borderTopLeftRadius:24,borderTopRightRadius:24,paddingHorizontal:20,paddingTop:12,paddingBottom:36,gap:0,minHeight:252}}><View style={{width:38,height:4,borderRadius:2,backgroundColor:'#BBB6C2',alignSelf:'center',marginBottom:8}}/>{([
       ['printer','Print',()=>setPrintProduct(selectedProduct)],['info','Detail',()=>setDetail(selectedProduct)],['edit','Edit',()=>setForm(selectedProduct)],['trash','Hapus',()=>remove(selectedProduct)],
     ] as const).map(([icon,title,run])=><Pressable key={title} accessibilityRole="button" onPress={()=>{setActions(undefined);run();}} style={({pressed})=>[ui.row,{minHeight:48,paddingHorizontal:8},pressed&&ui.pressed]}><Icon name={icon} size={22} color={title==='Hapus'?'#FF1530':'#201C2B'}/><Text style={{fontSize:16,lineHeight:20,fontWeight:'700',color:title==='Hapus'?'#FF1530':'#201C2B',marginLeft:4,includeFontPadding:false}}>{title}</Text></Pressable>)}</View></View></Modal>}

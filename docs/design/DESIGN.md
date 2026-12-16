@@ -255,3 +255,35 @@ Typecheck, lint, 80 tes Node (termasuk batas/ambang swipe), dan build QA mandiri
 ## Navigasi Pengaturan — 17 Desember 2026
 
 Header global nama toko beserta tombol Pengaturan/Kunci dihapus dari layar setelah login. Nama toko tetap disimpan untuk profil dan struk. Pengaturan menjadi tujuan ketujuh pada bottom tab bar, sesudah Laporan, dengan ikon pengaturan dan semantics tab terpilih. Halamannya tampil langsung di area konten, bukan modal, sehingga tab bawah tetap tersedia. Aksi Backup pada Beranda menuju tab Pengaturan. Form profil, Backup & restore, dan Kunci aplikasi tetap tersedia. Back Android dari Pengaturan menuju Beranda; pemulihan backup tetap mengembalikan aplikasi ke Beranda.
+
+## Empat tab utama — 17 Desember 2026
+
+Persetujuan terbaru pengguna menggantikan navigasi tujuh tab: bottom tab bar hanya Beranda, Kasir, Produk, dan Riwayat. Setiap tab membagi lebar sama rata, min-height 54dp, ikon 22dp dan label 11sp. Tab aktif berwarna ungu dengan latar lavender tipis. Wadah tetap docked putih dengan border tipis.
+
+Beranda menyediakan ikon Pengaturan di kanan Ringkasan toko, kartu Pelanggan dan Kasbon berdampingan, tautan Laporan pada judul Statistik toko, dan baris Backup di bawah statistik. Pelanggan dan Kasbon membuka daftar pelanggan existing beserta saldo serta detail pembayaran; tidak menambah filter atau mengubah pencatatan kasbon. Laporan dan Pengaturan tetap halaman existing.
+
+Halaman Pelanggan, Laporan, dan Pengaturan berada di bawah Beranda dalam navigasi: tab Beranda tetap aktif, tersedia tombol Kembali ke Beranda, dan Back Android juga kembali ke Beranda. Keempat tab utama tetap tersedia pada halaman tersebut. Keranjang tetap dimiliki shell aplikasi sehingga perpindahan halaman tidak membuang transaksi yang belum diselesaikan. Header nama toko tetap dihapus.
+
+Validasi empat tab: typecheck, lint, 80 tes Node, dan build QA arm64 mandiri lulus. Emulator QA 343dp memverifikasi empat tab, state aktif Beranda pada halaman turunan, akses Pelanggan/Kasbon/Laporan/Pengaturan/Backup, Kunci tersedia, dan kembali ke Beranda. Tampilan Beranda serta Kasir diperiksa pada 343dp dan 390dp. Screenshot berada di `docs/design/enhancement/four-tabs-*.png`. QA build 63 terpasang tanpa reset database/PIN; perangkat fisik dan TalkBack belum diuji pada iterasi ini.
+
+## Pemadatan Beranda dan empat tab
+
+Permintaan pengguna berikutnya memadatkan layout tanpa menghapus akses: padding halaman 16dp, ringkasan/judul dan tanggal satu kelompok dengan gear 48dp, status Offline dipindah ke sudut kanan kartu pendapatan. Kartu pendapatan 140dp dengan ilustrasi 84dp dan tombol transaksi setinggi 48dp. Pintasan Pelanggan/Kasbon menjadi baris horizontal 72dp dengan ikon di kiri. Statistik 132dp; Backup 60dp. Jarak antarkelompok 8–10dp. Bottom tab memakai item minimal 48dp, ikon 20dp, gap ikon/label 3dp, dan padding wadah 4dp vertikal. Data dan jalur navigasi tetap sama; nominal tetap utuh melalui wrapping/penyesuaian ukuran yang sudah tersedia.
+
+Validasi pemadatan: typecheck, lint, build QA mandiri, serta pemeriksaan Beranda/tabbar pada emulator 343dp dan 390dp lulus. Pada skala font emulator saat pemeriksaan, ringkasan hingga Backup terlihat dalam satu layar pada 343dp. Shortcut Pelanggan/Laporan/Pengaturan serta perpindahan Kasir diverifikasi. Screenshot `compact-home-*` dan `compact-tabbar-cashier-*` tersimpan di folder enhancement. QA build 64 terpasang tanpa reset data/PIN. Perangkat fisik dan skala font besar belum diuji pada iterasi ini.
+
+### Posisi Backup pada layar yang lebih tinggi
+
+Konten Beranda memakai `flexGrow: 1`. Spacer fleksibel dengan minimum 10dp berada sebelum Backup, sehingga Backup mengikuti bagian bawah halaman dengan padding bawah 12dp. Ruang sisa berada sebelum bagian utilitas ini, bukan menjadi celah besar di antara Backup dan tabbar. Kartu utama tetap compact. Pada layar pendek atau pembesaran teks, konten tetap dapat di-scroll.
+
+## Transaksi terbaru di Beranda
+
+Bagian setelah statistik menampilkan maksimal tiga transaksi dari hasil `Store.sales()` yang sudah diurutkan berdasarkan waktu pembuatan terbaru. Waktu ditampilkan dengan zona waktu yang tersimpan pada transaksi. Pembatalan/pelunasan berikutnya memperbarui status/saldo, bukan memindahkan urutan pembuatan. Setiap baris memuat nomor, pelanggan, nominal, waktu, dan label Lunas/Kasbon/Dibatalkan. Ketuk membuka detail transaksi existing dengan akses cetak salinan; Lihat semua menuju Riwayat. Ketika kosong, hanya tampil pesan singkat tanpa data fiktif. Komponen berada di `src/ui/RecentSales.tsx`. Backup tetap di bawah halaman; daftar dan pembesaran teks tetap dapat di-scroll.
+
+Validasi Transaksi terbaru: typecheck, lint, 81 tes, dan build QA mandiri lulus. Tes SQLite memori mencakup empat transaksi, batas tiga terbaru, pembatalan yang tidak mengubah urutan pembuatan, saldo setelah pelunasan, dan pembacaan tanpa perubahan data. Emulator QA 343/390dp memverifikasi kondisi kosong, Lihat semua menuju Riwayat, dan akses Backup. Database QA pengguna saat pemeriksaan kosong; tidak dibuat transaksi fiktif di sana. Tampilan berisi transaksi belum diverifikasi pada emulator; semantik datanya diverifikasi melalui tes SQLite. QA build 66 terpasang tanpa reset database/PIN.
+
+## Toolbar Produk yang terlihat langsung
+
+Permintaan pengguna mengembalikan discoverability aksi katalog: Tambah produk (utama ungu) dan Kelola & cetak (sekunder berborder) selalu terlihat dalam satu baris setelah pencarian. Tombol Kategori berada di samping pencarian untuk memilih/mencari/menambah kategori. Kontrol tetap minimal 48dp, label fit satu baris pada layar sempit. Judul Produk menjadi heading biasa, bukan pemicu tersembunyi. Sheet Kelola & cetak tetap menyediakan CSV, produk nonaktif, dan cetak barcode massal. Form, aturan penghapusan, grid tiga kolom, serta bentuk/label tab kategori tidak diubah.
+
+Validasi toolbar Produk: typecheck, lint, build QA, dan pemeriksaan emulator 343/390dp lulus. Tombol Tambah produk membuka form, Kelola & cetak menampilkan Import CSV/Export/Template/produk nonaktif, cetak massal membuka layar pemilihan produk, dan Kategori dapat membuka pencarian serta form kategori baru. Tidak ada perubahan data, export/import file, atau pengiriman ke printer saat uji ini. QA build 67 terpasang tanpa reset database/PIN. Screenshot `product-toolbar-*` dan `product-manage-tools-*` berada di folder enhancement.

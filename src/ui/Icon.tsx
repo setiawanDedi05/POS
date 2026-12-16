@@ -1,6 +1,7 @@
 import Svg, {Path} from 'react-native-svg';
 import {colors} from './theme';
 const paths={
+  packagePlus:'m10 2 7 4v8l-7 4-7-4V6Z M3 6l7 4 7-4 M10 10v8 M6.5 4l7 4 M19 15v7 M15.5 18.5h7',
   backSmall:'m15 5-7 7 7 7',
   info:'M12 8h.01 M12 11v6 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
   calculator:'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z M8 7h8 M8 11h.01 M12 11h.01 M16 11h.01 M8 15h.01 M12 15h.01 M16 15v3 M8 18h.01 M12 18h.01',
