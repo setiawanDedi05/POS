@@ -1,6 +1,12 @@
 import Svg, {Path} from 'react-native-svg';
 import {colors} from './theme';
 const paths={
+  backSmall:'m15 5-7 7 7 7',
+  info:'M12 8h.01 M12 11v6 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
+  calculator:'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z M8 7h8 M8 11h.01 M12 11h.01 M16 11h.01 M8 15h.01 M12 15h.01 M16 15v3 M8 18h.01 M12 18h.01',
+  trend:'M4 21V13 M9 21V9 M14 21v-6 M19 21V8 M3 9l6-6 5 6 7-8',
+  monitor:'M3 4h18v13H3Z M8 21h8 M12 17v4',
+  forward:'m9 5 7 7-7 7',
   home:'m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
   cart:'M3 3h2l2.4 12h11.8L22 7H6 M10 20h.01 M18 20h.01',
   package:'m12 3 9 5v9l-9 5-9-5V8z M3 8l9 5 9-5 M12 13v9 M7.5 5.5l9 5',

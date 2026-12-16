@@ -43,3 +43,5 @@ android/build-version.json.lock
 skills-lock.json
 
 docs/design/*.png
+docs/design/screens/*.png
+docs/design/enhancement/*.png

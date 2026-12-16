@@ -1,15 +1,15 @@
 ---
 name: POS Android
-description: Antarmuka kasir offline, netral hangat dengan satu aksen hijau tua.
+description: Antarmuka kasir offline, netral terang dengan satu aksen ungu.
 colors:
-  primary: "#17624F"
-  primary-ink: "#124B3D"
-  ink: "#242B28"
-  muted: "#626B65"
-  border: "#D6DCD6"
-  background: "#F5F5F0"
+  primary: "#7028FF"
+  primary-ink: "#6020DA"
+  ink: "#201C2B"
+  muted: "#797387"
+  border: "#E7E3F0"
+  background: "#FAF9FD"
   paper: "#FFFFFF"
-  selected: "#E6EFE9"
+  selected: "#F1EBFC"
   paid: "#E4F2E9"
   paid-ink: "#23623E"
   debt: "#FFF0D6"
@@ -72,13 +72,13 @@ Mode **Operate**: kasir menyelesaikan pekerjaan berulang pada Android portrait. 
 Dokumen ini mencatat implementasi di `src/ui/theme.ts`, `shared.tsx`, `PosApp.tsx`, `Catalog.tsx`, dan `Reports.tsx`. Kebutuhan produk tetap mengikuti `docs/REQUIREMENTS.md` dan `AGENTS.md`. Ukuran layout React Native di sini adalah dp; ukuran font mengikuti skala teks sistem (sp). Belum ada nama metafora kreatif tambahan yang disetujui.
 
 **Key Characteristics:**
-- Permukaan putih dengan aksen hijau tua dan border datar.
+- Permukaan putih dengan aksen ungu dan border datar.
 - Nominal tabular, label Indonesia, dan status yang terbaca lewat teks.
 - Kepadatan daftar meningkat tanpa mengecilkan kontrol sentuh bersama.
 
 ## Colors
 
-Palet netral hangat memakai hijau tua untuk tindakan utama dan pilihan; hijau, amber, dan merah digunakan untuk makna status.
+Palet netral hangat memakai ungu untuk tindakan utama dan pilihan; hijau, amber, dan merah digunakan untuk makna status.
 
 ### Primary
 - `primary` untuk aksi utama, harga, ikon aktif, dan border fokus.
@@ -115,10 +115,10 @@ Radius kartu 14dp, kartu ringkas dan badge status 12dp, kontrol/input/ikon 10dp,
 
 ## Components
 
-- **Buttons:** solid hijau, sekunder putih berborder, atau berbahaya merah muda dengan teks merah. Tinggi dan lebar minimum 48dp. State ditekan opacity 0.75; disabled opacity 0.4 dan semantics disabled. Label umumnya membungkus; `fitLabel` secara eksplisit mengizinkan satu baris dengan skala minimum 0.8.
+- **Buttons:** solid ungu, sekunder putih berborder, atau berbahaya merah muda dengan teks merah. Tinggi dan lebar minimum 48dp. State ditekan opacity 0.75; disabled opacity 0.4 dan semantics disabled. Label umumnya membungkus; `fitLabel` secara eksplisit mengizinkan satu baris dengan skala minimum 0.8.
 - **Icon buttons:** 48×48dp, radius 10dp, putih berborder, label aksesibilitas wajib.
-- **Inputs:** label tetap terlihat, tinggi dasar minimum 52dp, padding horizontal 15dp, border hijau saat fokus. Noneditable opacity 0.6. Input mata uang memiliki awalan Rp, angka tabular 20sp/700, dan pesan validasi Rupiah bulat.
-- **Chips:** minimum tinggi 48dp, padding 8dp vertikal/10dp horizontal, latar putih; aktif memakai selected, border hijau, teks primary-ink, dan selected accessibility state.
+- **Inputs:** label tetap terlihat, tinggi dasar minimum 52dp, padding horizontal 15dp, border ungu saat fokus. Noneditable opacity 0.6. Input mata uang memiliki awalan Rp, angka tabular 20sp/700, dan pesan validasi Rupiah bulat.
+- **Chips:** minimum tinggi 48dp, padding 8dp vertikal/10dp horizontal, latar putih; aktif memakai selected, border ungu, teks primary-ink, dan selected accessibility state.
 - **Categories:** header kategori Produk memakai ikon tag dan badge jumlah bertint pastel dari `categoryTone`, dengan judul netral tanpa kotak berbingkai. Jarak atas 16dp memisahkan kelompok; padding atas 8dp dan bawah 4dp menjaga kedekatan dengan produk. Header pemilih produk Kasir tetap netral. Nama dan jumlah produk selalu terlihat. Kartu produk tetap netral.
 - **Switches:** Switch native pada katalog, kasir, keuangan, backup, dan cetak barcode memakai track aktif primary, track tidak aktif border, serta thumb putih. Warna track tidak menggantikan label kontrol.
 - **Cards/status:** kartu datar dengan token radius/padding; badge status memiliki titik kecil dan label. Warna tidak menggantikan teks.
@@ -153,7 +153,7 @@ Kartu Produk menampilkan nama dan harga dalam satu baris utama, lalu kode dan sa
 
 ### Penyempurnaan pengelompokan kategori
 
-Header kategori Produk menjadi label bagian, bukan kartu besar yang menyerupai tombol. Ikon tag dan badge jumlah memakai warna kategori yang sama dengan pemilih kategori. Nama panjang dapat membungkus, sementara jumlah tetap utuh. Pada pemilih kategori, jumlah berada di bawah nama; pilihan aktif memakai latar hijau dan tanda centang, sehingga warna kategori bukan satu-satunya petunjuk. Kartu ringkas dan aksi tekan lama tetap berlaku.
+Header kategori Produk menjadi label bagian, bukan kartu besar yang menyerupai tombol. Ikon tag dan badge jumlah memakai warna kategori yang sama dengan pemilih kategori. Nama panjang dapat membungkus, sementara jumlah tetap utuh. Pada pemilih kategori, jumlah berada di bawah nama; pilihan aktif memakai latar ungu dan tanda centang, sehingga warna kategori bukan satu-satunya petunjuk. Kartu ringkas dan aksi tekan lama tetap berlaku.
 
 ### Kelompok produk sebagai satu kesatuan
 
@@ -190,3 +190,42 @@ Label nonaktif tampil hingga dua baris di sekat warna yang bertumpuk 12dp. Label
 ### Urutan tetap dan tab aktif menonjol
 
 Semua tab berada pada urutan tetap; pilihan tidak dipindahkan ke awal. Tab nonaktif tinggi 48dp, aktif 60dp dengan animasi 220ms dan Reduce Motion. Wadah tetap 64dp sehingga panel tidak bergeser ketika status berubah. Label maksimal dua baris, lebar tab 132dp; daftar horizontal dapat digeser. QA 343dp memverifikasi tab kedua aktif di tengah dan perpindahan bolak-balik. Bukti product-raised-tab-343.png dan product-raised-tab-switch.mp4.
+
+
+## Acuan visual terbaru — 16 Desember 2026
+
+Bagian ini menggantikan ketentuan visual katalog dan palet pada catatan iterasi sebelumnya. Tiga gambar pengguna menjadi acuan: Beranda, Produk, dan Produk saat tekan lama.
+
+- Semua layar memakai token ungu, tinta gelap, latar hampir putih, border lavender tipis, dan kartu putih. Hijau tetap khusus status lunas/offline; amber untuk kasbon; merah untuk aksi destruktif.
+- Padding halaman 20dp. Judul 22sp; target sentuh bersama minimal 48dp. Navigasi enam tujuan memakai ikon dan teks ungu saat aktif tanpa kotak latar.
+- Beranda memakai kartu penjualan lavender dengan aksi transaksi di dalamnya, satu kartu backup/kasbon, dan statistik dua kolom. Istilah penjualan tetap dipakai karena nilai mencakup kasbon dan bukan penerimaan tunai.
+- Produk memakai grid tiga kolom, nama maksimal dua baris, harga merah, serta tab kategori bernama dan berjumlah. Katalog belum menyimpan foto; area gambar menampilkan placeholder nama dengan warna kategori, tanpa foto fiktif.
+- Ketuk produk membuka detail. Tekan lama membuka bottom sheet Print, Detail, Edit, Hapus dengan backdrop yang dapat ditutup dan tombol kembali Android. Hapus tetap mengikuti aturan konfirmasi/nonaktif untuk produk terjual.
+- Form, detail transaksi, kasbon, laporan, pengaturan, backup, dan printer memakai komponen bersama. Form kerja tetap sheet layar penuh agar validasi dan input panjang tetap tersedia; menu aksi produk saja memakai bottom sheet.
+
+Validasi visual emulator dan perangkat fisik harus dilaporkan terpisah dari typecheck, lint, tes, serta build.
+
+## Beranda dan navigasi — pencocokan referensi
+
+Iterasi ini memusatkan pekerjaan pada gambar `01 · Beranda.png` pengguna: header nama toko dengan satu ikon pengaturan tanpa bingkai, ilustrasi toko SVG berwarna, kartu pendapatan 168dp, tombol transaksi di kiri bawah, panel backup/kasbon 148dp, serta statistik 180dp. Semua data tetap berasal dari toko; nama dan jumlah produk tidak dibuat sama dengan contoh. Label Pendapatan mengikuti referensi dan tetap memakai agregasi total penjualan yang sebelumnya ditampilkan Beranda, bukan konfirmasi pembayaran penyedia.
+
+Bottom tab bar memakai enam tujuan dengan ikon rumah, kalkulator, kotak, pelanggan, struk, dan tren. Label 10sp; ikon 21dp; tanpa latar tab aktif. Aksi Kunci aplikasi tersedia di Pengaturan. Status bar dan gesture bar tetap milik Android sehingga bentuk, waktu, dan ikon sistem bergantung emulator/perangkat.
+
+## Halaman Produk — pencocokan dua gambar pengguna
+
+Header Produk memakai tombol kembali di kiri, judul di tengah, dan keranjang di kanan. Judul merupakan tombol pengelolaan katalog dengan label aksesibilitas; menu ini mempertahankan Tambah produk, Pilih kategori produk, CSV, produk nonaktif, dan cetak massal tanpa menambah toolbar pada layar referensi. Keranjang menuju Kasir, kembali menuju Beranda.
+
+Pencarian tanpa bingkai berada di bawah header. Tab kategori berada pada satu jalur abu-abu 58dp; tab aktif ungu muda tinggi 66dp. Lebar tab sepertiga area yang tersedia; kategori lain tetap dapat digeser. Nama dan jumlah mengikuti data toko.
+
+Grid memakai tiga kolom, margin halaman 16dp, gap kolom 8dp, gap baris 11dp, dan kartu 155dp. Placeholder berwarna 76×78dp menampilkan kata pertama nama produk; model produk belum menyimpan foto. Nama dua baris, nominal merah tanpa spasi setelah Rp. Data riil tetap digunakan, bukan daftar fiktif dari gambar.
+
+Menu tekan lama memakai backdrop gelap dan bottom sheet minimal 252dp, radius atas 24dp, handle abu-abu, serta baris Print, Detail, Edit, Hapus setinggi 48dp. Hapus berwarna merah dan tetap meminta konfirmasi sesuai pemakaian produk dalam transaksi. Tombol kembali Android dan ketukan backdrop menutup menu.
+
+### Koreksi siluet tab aktif
+
+Tab aktif kategori memakai siluet SVG, bukan pil dengan empat sudut membulat. Bagian atas menonjol 8dp dari jalur kategori, sudut atas 20dp, kedua kaki bawah melengkung keluar 14dp, dan garis ungu tidak menutup sisi bawah. Siluet meluas ke tab tetangga tanpa memperkecil target sentuh masing-masing kategori. Jalur abu-abu tetap satu bidang dengan radius 18dp. Ketentuan ini menggantikan bentuk pil aktif pada iterasi sebelumnya.
+
+
+### Label tab satu baris
+
+Label kategori dan jumlah produk ditampilkan dalam satu baris, misalnya `Alat Tulis (3)` dan `Semua (3)`. Nama panjang memakai ellipsis; label aksesibilitas tetap menyebutkan nama kategori dan jumlah lengkap. Bentuk tab aktif tetap memakai kaki melengkung.
