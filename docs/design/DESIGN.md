@@ -229,3 +229,25 @@ Tab aktif kategori memakai siluet SVG, bukan pil dengan empat sudut membulat. Ba
 ### Label tab satu baris
 
 Label kategori dan jumlah produk ditampilkan dalam satu baris, misalnya `Alat Tulis (3)` dan `Semua (3)`. Nama panjang memakai ellipsis; label aksesibilitas tetap menyebutkan nama kategori dan jumlah lengkap. Bentuk tab aktif tetap memakai kaki melengkung.
+
+## Kasir — menu radial dan panel swipe, 17 Desember 2026
+
+Sesuai dua referensi terbaru pengguna, layar Kasir memakai lavender pucat, aksen ungu, kartu produk putih membulat, badge hijau berisi jumlah baris/jenis produk, dan panel Total pembayaran di bawah. Jumlah unit tetap terlihat pada tiap produk. Thumbnail masih berupa placeholder paket karena model produk tidak menyimpan foto.
+
+Empat aksi Pilih produk, Catat suara, Custom, dan Scan dipindahkan ke satu floating button plus. Ketuk membuka empat tombol radial; plus berubah menjadi silang. Ketuk silang, area luar, tombol kembali Android, atau salah satu aksi menutup menu. Floating button berada di atas panel pembayaran dan tidak menutup tombol bayar.
+
+Kartu produk memuat nama, satuan/harga, kontrol minus/jumlah/plus, serta subtotal. Ketuk angka membuka input jumlah yang sudah ada. Swipe kiri membuka tombol Hapus; mengetuk thumbnail juga membuka aksi tersebut untuk akses tanpa gesture. Hanya satu aksi swipe terbuka pada satu waktu.
+
+Panel pembayaran dapat digeser ke kiri untuk membuka Kosongkan keranjang. Mengetuk nominal total juga membuka aksi tersebut. Kosongkan tetap meminta konfirmasi; membatalkan mempertahankan keranjang. Geser panel sendiri tidak menghapus apa pun. Tombol Lanjut bayar nonaktif pada keranjang kosong; alur pembayaran dan checkout atomik tetap memakai implementasi sebelumnya.
+
+Sesuai klarifikasi pengguna, hanya warna ikon/label tab Kasir terpilih yang menjadi ungu. Bentuk ikon dan latar tab tetap memakai implementasi existing. Layar lain dan palet global tidak diubah.
+
+Kontrol sentuh berukuran minimal 48dp. Label aksesibilitas tersedia untuk menu radial, thumbnail pembuka aksi, kuantitas, pembayaran, dan tombol hapus/kosongkan. Dukungan TalkBack dan perangkat fisik harus dibuktikan terpisah dari tes kode/emulator.
+
+### Konfirmasi Kosongkan yang dapat dipakai ulang
+
+Aksi Kosongkan memakai `ConfirmationDialog`, komponen UI terpisah dengan judul, pesan, ringkasan opsional, label konfirmasi, callback batal/konfirmasi, dan pilihan gaya destruktif. Modal tanpa ikon menampilkan ringkasan jumlah jenis, unit, serta total keranjang. Batal, backdrop, dan Back Android menutup tanpa mengubah keranjang. Ya, kosongkan menghapus isi keranjang dalam memori; tidak menghapus katalog atau riwayat.
+
+### Validasi iterasi Kasir
+
+Typecheck, lint, 80 tes Node (termasuk batas/ambang swipe), dan build QA mandiri arm64 lulus. Emulator QA terpisah memverifikasi menu radial/Back, pemilihan tiga produk, tambah jumlah, swipe Hapus, swipe panel pembayaran, Batal dan Back konfirmasi, Ya kosongkan, pembukaan Pembayaran tanpa menyimpan transaksi, dan pembukaan Custom. Screenshot 390dp dan 343dp berada di `docs/design/enhancement/cashier-*.png`; modal final tanpa ikon memakai nama `cashier-confirm-clear-no-icon-*`. Foto produk tetap placeholder. TalkBack, pengenalan suara/kamera nyata, dan printer fisik belum diuji pada iterasi ini. Database/PIN aplikasi utama tidak diubah.
