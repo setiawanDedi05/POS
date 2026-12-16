@@ -41,3 +41,5 @@ android/build-version.json.lock
 .agents/
 .claude/
 skills-lock.json
+
+docs/design/*.png
