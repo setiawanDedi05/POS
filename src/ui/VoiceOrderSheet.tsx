@@ -4,7 +4,7 @@ import {cancelVoiceOrder, listenVoiceOrder, openVoiceSettings, stopVoiceOrder} f
 import type {Store} from '../data/store';
 import {rupiah} from '../domain/money';
 import type {Product} from '../domain/types';
-import {bestVoiceOrder, parseVoiceOrder} from '../domain/voiceOrder';
+import {createVoiceOrderParser} from '../domain/voiceOrder';
 import {Button, Card, Field, IconButton, Page, Sheet, colors, showError, ui} from './shared';
 
 export type CustomPrefill = {name: string; qty: string; unit: string};
@@ -30,7 +30,8 @@ export function VoiceOrderSheet({store, initialText = '', autoListen = true, onA
 
   const products = useMemo(() => store.products(), [store]);
   const units = useMemo(() => store.units().map(u => u.name), [store]);
-  const parsed = useMemo(() => parseVoiceOrder(text, products, units), [text, products, units]);
+  const parser = useMemo(() => createVoiceOrderParser(products, units), [products, units]);
+  const parsed = useMemo(() => listening ? [] : parser.parse(text), [text, listening, parser]);
 
   async function startListening(append = false) {
     if (listening) return;
@@ -43,7 +44,7 @@ export function VoiceOrderSheet({store, initialText = '', autoListen = true, onA
       });
       if (!mounted.current) return;
       if (candidates.length) {
-        const best = bestVoiceOrder(candidates, products, units);
+        const best = parser.best(candidates);
         setText(baseText ? `${baseText}, ${best.transcript}` : best.transcript);
         if (!append) {
           setPickedIds({});

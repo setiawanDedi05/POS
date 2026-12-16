@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {bestVoiceOrder, parseVoiceOrder} from '../src/domain/voiceOrder';
+import {bestVoiceOrder, createVoiceOrderParser, parseVoiceOrder} from '../src/domain/voiceOrder';
 import type {Product} from '../src/domain/types';
+import retailNames from './fixtures/voice-retail-products.json';
 
 const products: Product[] = [
   {id: '1', code: 'RKK-SMPR-001', name: 'Sampoerna Mild 16', category: 'Rokok', barcode: '8990001', unit: 'bungkus', price: 35000, active: 1},
@@ -99,4 +100,43 @@ test('excludes inactive products and picks best speech recognition candidate', (
   assert.equal(best.transcript, 'sampoerna mild 16 1 bungkus');
   assert.equal(best.items[0].matches.some(m => m.product.id === '6'), false);
   assert.equal(best.items[0].matches[0]?.product.id, '1');
+});
+
+test('finalizes speech against the 877-product retail catalog without a long JS stall', () => {
+  const catalog: Product[] = retailNames.map(([name, unit], i) => ({id:String(i), code:`TEST-${i}`, name, unit, category:'Test', barcode:null, price:1000, active:1}));
+  assert.equal(catalog.length, 877);
+  const start = performance.now();
+  const best = bestVoiceOrder([
+    'sampurna mild dua bungkus aqua satu botol',
+    'sampoerna mild dua bungkus aqua satu botol',
+    'sampoerna a mild dua bungkus aqua satu botol',
+  ], catalog);
+  const elapsed = performance.now() - start;
+  assert.equal(best.items.length, 2);
+  assert.equal(best.items[0].qty, 2);
+  assert.ok(best.items[0].matches[0]?.product.name.includes('Sampoerna'));
+  assert.ok(best.items[1].matches[0]?.product.name.includes('Aqua'));
+  assert.ok(elapsed < 500, `Speech finalization blocked JS for ${Math.round(elapsed)} ms`);
+});
+
+test('opening and matching a retail catalog avoid per-word locale lowercasing on Hermes', t => {
+  t.mock.method(String.prototype, 'toLocaleLowerCase', () => {
+    throw new Error('Locale lowercasing stalls Hermes while opening the voice sheet');
+  });
+  const catalog: Product[] = retailNames.map(([name,unit],i) => ({id:String(i),code:`TEST-${i}`,name,unit,category:'Test',barcode:null,price:1000,active:1}));
+  const parser = createVoiceOrderParser(catalog);
+  assert.deepEqual(parser.parse(''), []);
+  const items = parser.parse('SAMPOERNA MILD dua BUNGKUS');
+  assert.equal(items[0].qty, 2);
+  assert.equal(items[0].unit, 'bungkus');
+  assert.ok(items[0].matches[0]?.product.name.includes('Sampoerna'));
+});
+
+test('opening an empty voice sheet does not prepare the entire catalog before the modal is shown', () => {
+  let nameReads = 0;
+  const product: Product = {...products[0], get name() {nameReads++; return 'Sampoerna Mild 16';}};
+  const parser = createVoiceOrderParser([product]);
+  assert.deepEqual(parser.parse(''), []);
+  assert.equal(nameReads, 0, 'Catalog preparation must wait for a non-empty transcript');
+  assert.equal(parser.parse('sampoerna mild')[0].matches[0]?.product.id, product.id);
 });

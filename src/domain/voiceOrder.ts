@@ -41,7 +41,8 @@ const ONES: Record<string, number> = {
 };
 
 function clean(text: string): string {
-  return text.trim().toLocaleLowerCase('id-ID').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+  // Indonesian uses Unicode's default casing; avoid repeated ICU setup on Hermes.
+  return text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
 }
 
 export function phoneticKey(text: string): string {
@@ -78,9 +79,8 @@ function editDistance(a: string, b: string): number {
   return prev[b.length];
 }
 
-function tokenSimilarity(qt: string, pt: string): number {
+function tokenSimilarity(qt: string, pt: string, qp: string, pp: string): number {
   if (qt === pt) return 1;
-  const qp = phoneticKey(qt), pp = phoneticKey(pt);
   if (qp === pp && qp.length > 0) return 0.97;
   if (qt.length >= 3 && (pt.startsWith(qt) || pp.startsWith(qp))) return 0.9;
   const maxLen = Math.max(qp.length, pp.length);
@@ -89,49 +89,72 @@ function tokenSimilarity(qt: string, pt: string): number {
   return sim >= 0.62 ? sim : 0;
 }
 
-export function matchVoiceProducts(products: Product[], query: string, unit: string | null = null): VoiceMatch[] {
-  const qClean = clean(query);
-  if (!qClean) return [];
-  const qTokens = qClean.split(' ');
-  const qPhonetic = phoneticKey(qClean);
-  const scored: VoiceMatch[] = [];
+type VoiceMatcher = (query: string, unit?: string | null) => VoiceMatch[];
 
-  for (const product of products) {
-    if (!product.active) continue;
-    const pClean = clean(product.name);
-    const pPhonetic = phoneticKey(product.name);
-    let score: number;
+function createVoiceMatcher(products: Product[]): VoiceMatcher {
+  const catalog = products.filter(p => p.active).map(product => {
+    const name = clean(product.name);
+    return {
+      product, name, phonetic: phoneticKey(name), code: clean(product.code),
+      barcode: product.barcode ? clean(product.barcode) : '', unit: product.unit.toLowerCase(),
+      tokens: name.split(' ').map(text => ({text, phonetic: phoneticKey(text)})),
+    };
+  });
+  const queries = new Map<string, VoiceMatch[]>();
+  const similarities = new Map<string, number>();
 
-    if (pClean === qClean || clean(product.code) === qClean || (product.barcode && clean(product.barcode) === qClean)) {
-      score = 1;
-    } else if (pPhonetic === qPhonetic && qPhonetic.length > 0) {
-      score = 0.97;
-    } else {
-      const pTokens = pClean.split(' ');
-      let total = 0;
-      let matched = 0;
-      for (const qt of qTokens) {
-        let best = 0;
-        for (const pt of pTokens) best = Math.max(best, tokenSimilarity(qt, pt));
-        total += best;
-        if (best > 0) matched++;
+  return (query, unit = null) => {
+    const qClean = clean(query);
+    if (!qClean) return [];
+    const qUnit = unit ? unit.toLowerCase() : '';
+    const key = `${qClean}\0${qUnit}`;
+    const cached = queries.get(key);
+    if (cached) return cached;
+    const qTokens = qClean.split(' ').map(text => ({text, phonetic: phoneticKey(text)}));
+    const qPhonetic = phoneticKey(qClean);
+    const scored: VoiceMatch[] = [];
+
+    for (const p of catalog) {
+      let score: number;
+      if (p.name === qClean || p.code === qClean || p.barcode === qClean) {
+        score = 1;
+      } else if (p.phonetic === qPhonetic && qPhonetic.length > 0) {
+        score = 0.97;
+      } else {
+        let total = 0, matched = 0;
+        for (const qt of qTokens) {
+          let best = 0;
+          for (const pt of p.tokens) {
+            const pair = `${qt.text}\0${pt.text}`;
+            let similarity = similarities.get(pair);
+            if (similarity === undefined) {
+              similarity = tokenSimilarity(qt.text, pt.text, qt.phonetic, pt.phonetic);
+              similarities.set(pair, similarity);
+            }
+            best = Math.max(best, similarity);
+          }
+          total += best;
+          if (best > 0) matched++;
+        }
+        if (matched === 0) continue;
+        const coverage = total / qTokens.length;
+        const extraPenalty = Math.max(0, p.tokens.length - qTokens.length) * 0.03;
+        const unmatchedPenalty = ((qTokens.length - matched) / qTokens.length) * 0.25;
+        score = Math.max(0, coverage - extraPenalty - unmatchedPenalty);
       }
-      if (matched === 0) continue;
-      const coverage = total / qTokens.length;
-      const extraPenalty = Math.max(0, pTokens.length - qTokens.length) * 0.03;
-      const unmatchedPenalty = ((qTokens.length - matched) / qTokens.length) * 0.25;
-      score = Math.max(0, coverage - extraPenalty - unmatchedPenalty);
+      if (qUnit && p.unit === qUnit) score = Math.min(1.06, score + 0.06);
+      if (score >= 0.55) scored.push({product:p.product, score});
     }
+    const matches = scored
+      .sort((a,b) => b.score-a.score || a.product.name.localeCompare(b.product.name,'id-ID') || a.product.id.localeCompare(b.product.id))
+      .slice(0,5);
+    queries.set(key, matches);
+    return matches;
+  };
+}
 
-    if (unit && product.unit.toLocaleLowerCase('id-ID') === unit.toLocaleLowerCase('id-ID')) {
-      score = Math.min(1.06, score + 0.06);
-    }
-    if (score >= 0.55) scored.push({product, score});
-  }
-
-  return scored
-    .sort((a, b) => b.score - a.score || a.product.name.localeCompare(b.product.name, 'id-ID') || a.product.id.localeCompare(b.product.id))
-    .slice(0, 5);
+export function matchVoiceProducts(products: Product[], query: string, unit: string | null = null): VoiceMatch[] {
+  return createVoiceMatcher(products)(query, unit);
 }
 
 function buildUnitMap(customUnits: string[]): Map<string, string> {
@@ -189,12 +212,12 @@ function extractLeadingOrTrailingNumber(tokens: string[], fromEnd: boolean): {qt
   return null;
 }
 
-function parseItemClause(raw: string, products: Product[], unitMap: Map<string, string>): VoiceParsedItem | null {
+function parseItemClause(raw: string, match: VoiceMatcher, unitMap: Map<string, string>): VoiceParsedItem | null {
   const normalized = clean(raw);
   if (!normalized) return null;
 
   // Preserve product names ending with numbers (e.g., "Djarum 76", "Sampoerna Mild 16") when spoken without qty.
-  const fullMatches = matchVoiceProducts(products, normalized);
+  const fullMatches = match(normalized);
   if (fullMatches[0]?.score >= 0.92) {
     return {raw: raw.trim(), query: normalized, qty: 1, unit: null, matches: fullMatches};
   }
@@ -241,7 +264,7 @@ function parseItemClause(raw: string, products: Product[], unitMap: Map<string, 
   }
 
   const query = queryTokens.join(' ').trim() || normalized;
-  const matches = matchVoiceProducts(products, query, unit);
+  const matches = match(query, unit);
   return {raw: raw.trim(), query, qty, unit, matches};
 }
 
@@ -342,18 +365,18 @@ function splitContinuousTokens(tokens: string[], unitMap: Map<string, string>): 
   return out.filter(Boolean);
 }
 
-function splitClauses(text: string, products: Product[], unitMap: Map<string, string>): string[] {
+function splitClauses(text: string, match: VoiceMatcher, unitMap: Map<string, string>): string[] {
   const rough = text.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
   const clauses: string[] = [];
   for (const part of rough) {
-    const direct = matchVoiceProducts(products, part);
+    const direct = match(part);
     if (direct[0]?.score >= 0.92) {
       clauses.push(part);
       continue;
     }
     const byWord = part.split(/\s+(?:dan|sama|lalu|terus|plus)\s+/i).map(s => s.trim()).filter(Boolean);
     for (const chunk of byWord.length ? byWord : [part]) {
-      const chunkDirect = matchVoiceProducts(products, chunk);
+      const chunkDirect = match(chunk);
       if (chunkDirect[0]?.score >= 0.92) {
         clauses.push(chunk);
         continue;
@@ -365,21 +388,35 @@ function splitClauses(text: string, products: Product[], unitMap: Map<string, st
   return clauses;
 }
 
-export function parseVoiceOrder(transcript: string, products: Product[], customUnits: string[] = []): VoiceParsedItem[] {
+export function createVoiceOrderParser(products: Product[], customUnits: string[] = []) {
   const unitMap = buildUnitMap(customUnits);
-  return splitClauses(transcript, products, unitMap)
-    .map(clause => parseItemClause(clause, products, unitMap))
-    .filter((item): item is VoiceParsedItem => item !== null);
+  let matcher: VoiceMatcher | undefined;
+  const match: VoiceMatcher = (query, unit) => {
+    matcher ??= createVoiceMatcher(products);
+    return matcher(query, unit);
+  };
+  function parse(transcript: string): VoiceParsedItem[] {
+    return splitClauses(transcript, match, unitMap)
+      .map(clause => parseItemClause(clause, match, unitMap))
+      .filter((item): item is VoiceParsedItem => item !== null);
+  }
+  function best(candidates: string[]): {transcript: string; items: VoiceParsedItem[]} {
+    const valid = [...new Set(candidates.map(c => c.trim()).filter(Boolean))];
+    let chosen = {transcript:'', items:[] as VoiceParsedItem[], totalScore:-1};
+    for (const transcript of valid) {
+      const items = parse(transcript);
+      const totalScore = items.reduce((sum,item) => sum+(item.matches[0]?.score ?? 0),0);
+      if (totalScore > chosen.totalScore) chosen = {transcript,items,totalScore};
+    }
+    return {transcript:chosen.transcript,items:chosen.items};
+  }
+  return {parse, best};
+}
+
+export function parseVoiceOrder(transcript: string, products: Product[], customUnits: string[] = []): VoiceParsedItem[] {
+  return createVoiceOrderParser(products, customUnits).parse(transcript);
 }
 
 export function bestVoiceOrder(candidates: string[], products: Product[], customUnits: string[] = []): {transcript: string; items: VoiceParsedItem[]} {
-  const valid = candidates.map(c => c.trim()).filter(Boolean);
-  if (!valid.length) return {transcript: '', items: []};
-  let best = {transcript: valid[0], items: parseVoiceOrder(valid[0], products, customUnits), totalScore: -1};
-  for (const candidate of valid) {
-    const items = parseVoiceOrder(candidate, products, customUnits);
-    const totalScore = items.reduce((sum, item) => sum + (item.matches[0]?.score ?? 0), 0);
-    if (totalScore > best.totalScore) best = {transcript: candidate, items, totalScore};
-  }
-  return {transcript: best.transcript, items: best.items};
+  return createVoiceOrderParser(products, customUnits).best(candidates);
 }
