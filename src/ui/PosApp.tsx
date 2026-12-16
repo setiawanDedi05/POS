@@ -14,14 +14,14 @@ import { colors, ui } from './shared';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const tabs = ['Beranda', 'Kasir', 'Produk', 'Pelanggan', 'Riwayat', 'Laporan'] as const;
+const tabs = ['Beranda', 'Kasir', 'Produk', 'Pelanggan', 'Riwayat', 'Laporan', 'Pengaturan'] as const;
 type Tab = typeof tabs[number];
-const tabIcons: Record<Tab, IconName> = { Beranda: 'home', Kasir: 'calculator', Produk: 'package', Pelanggan: 'users', Riwayat: 'receipt', Laporan: 'trend' };
+const tabIcons: Record<Tab, IconName> = { Beranda: 'home', Kasir: 'calculator', Produk: 'package', Pelanggan: 'users', Riwayat: 'receipt', Laporan: 'trend', Pengaturan: 'settings' };
 
 export function PosApp({ store, onLock }: { store: Store; onLock: () => void }) {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>('Beranda'), [cart, setCart] = useState<CartItem[]>([]), [selectedSale, setSelectedSale] = useState<string>();
-  const [settings, setSettings] = useState(false), [original, setOriginal] = useState(false);
+  const [original, setOriginal] = useState(false);
   const [, setRevision] = useState(0);
   const orderKey = useRef<string | null>(null);
   const refresh = () => setRevision(value => value + 1);
@@ -43,17 +43,15 @@ export function PosApp({ store, onLock }: { store: Store; onLock: () => void }) 
   function complete(id: string) { setCart([]); orderKey.current = null; refresh(); setOriginal(true); setSelectedSale(id); setTab('Riwayat'); }
   return <View style={[ui.fill, tab === 'Kasir' && { backgroundColor: '#FAF7FF' }]}>
     {tab === 'Kasir' && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -insets.top, height: insets.top, backgroundColor: '#FAF7FF' }} />}
-    <View style={[ui.between, { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 6 }, tab === 'Kasir' && { minHeight: 72 }]}>
-      <View style={[ui.row, ui.fill]}><View style={ui.fill}><Text numberOfLines={1} style={[ui.heading, { marginTop: 0 }, tab === 'Kasir' && { fontSize: 20, color: '#141026' }]}>{store.setting('storeName') || 'Toko saya'}</Text></View></View>
-      {tab === 'Kasir' ? <>{([['settings', 'Pengaturan', () => setSettings(true)], ['lock', 'Kunci', lock]] as const).map(([icon, label, run]) => <Pressable key={icon} accessibilityRole="button" accessibilityLabel={label} onPress={run} style={{ width: 48, height: 48, borderRadius: 16, borderWidth: 1, borderColor: '#EDE5FA', backgroundColor: '#FDFBFF', alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} color="#7500ED" size={24} /></Pressable>)}</> : <><IconButton icon="settings" label="Pengaturan" onPress={() => setSettings(true)} /><IconButton icon="lock" label="Kunci" onPress={lock} /></>}
-    </View>
+
     <View style={ui.fill}>
-      {tab === 'Beranda' && <Dashboard store={store} cartCount={cart.length} onCashier={() => setTab('Kasir')} onCatalog={() => setTab('Produk')} onSettings={() => setSettings(true)} onCustomers={() => setTab('Pelanggan')} />}
+      {tab === 'Beranda' && <Dashboard store={store} cartCount={cart.length} onCashier={() => setTab('Kasir')} onCatalog={() => setTab('Produk')} onSettings={() => setTab('Pengaturan')} onCustomers={() => setTab('Pelanggan')} />}
       {tab === 'Kasir' && <Cashier store={store} cart={cart} onCart={setCart} checkoutKey={checkoutKey} onComplete={complete} onChanged={refresh} />}
       {tab === 'Produk' && <Catalog store={store} onChanged={refresh} onBack={() => setTab('Beranda')} onCashier={() => setTab('Kasir')} />}
       {tab === 'Pelanggan' && <Customers store={store} onChanged={refresh} onSale={openSale} />}
       {tab === 'Laporan' && <Reports store={store} onSale={openSale} />}
       {tab === 'Riwayat' && <History store={store} onOpen={openSale} />}
+      {tab === 'Pengaturan' && <Settings store={store} onChanged={refresh} onRestored={restored} onClose={() => setTab('Beranda')} onLock={lock} />}
     </View>
     <View accessibilityRole="tablist" style={{ backgroundColor: colors.paper, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 0, paddingTop: 5, paddingBottom: 5, flexDirection: 'row' }}>
       {tabs.map(t => <Pressable key={t} accessibilityRole="tab" accessibilityLabel={t} accessibilityState={{ selected: tab === t }} accessibilityHint={t === 'Kasir' ? `${cart.length} baris di keranjang` : undefined} onPress={() => setTab(t)} style={({ pressed }) => [{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 8, backgroundColor: 'transparent' }, pressed && ui.pressed]}>
@@ -61,7 +59,6 @@ export function PosApp({ store, onLock }: { store: Store; onLock: () => void }) 
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ maxWidth: '100%', fontSize: 10, fontWeight: tab === t ? '700' : '400', color: tab === t ? '#7028FF' : '#625C70' }}>{t}</Text>
       </Pressable>)}
     </View>
-    {settings && <Settings store={store} onChanged={refresh} onRestored={restored} onClose={() => setSettings(false)} onLock={lock} />}
     {selectedSale && <SaleDetails store={store} id={selectedSale} original={original} onChanged={refresh} onClose={() => setSelectedSale(undefined)} />}
   </View>;
 }
@@ -102,9 +99,6 @@ function Dashboard({ store, cartCount, onCashier, onCatalog, onSettings, onCusto
   </ScrollView>;
 }
 const home = StyleSheet.create({
-  header: { height: 50, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  store: { flex: 1, fontSize: 22, lineHeight: 28, fontWeight: '700', color: '#1F1B29', includeFontPadding: false },
-  settings: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: 14 },
   page: { paddingHorizontal: 20, paddingTop: 13, paddingBottom: 24 },
   summary: { height: 44, marginBottom: 12, gap: 6 }, heading: { fontSize: 18, lineHeight: 22, fontWeight: '700', color: '#1F1B29', includeFontPadding: false },
   date: { fontSize: 12, lineHeight: 16, color: '#817A8F', includeFontPadding: false },

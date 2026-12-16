@@ -251,3 +251,7 @@ Aksi Kosongkan memakai `ConfirmationDialog`, komponen UI terpisah dengan judul, 
 ### Validasi iterasi Kasir
 
 Typecheck, lint, 80 tes Node (termasuk batas/ambang swipe), dan build QA mandiri arm64 lulus. Emulator QA terpisah memverifikasi menu radial/Back, pemilihan tiga produk, tambah jumlah, swipe Hapus, swipe panel pembayaran, Batal dan Back konfirmasi, Ya kosongkan, pembukaan Pembayaran tanpa menyimpan transaksi, dan pembukaan Custom. Screenshot 390dp dan 343dp berada di `docs/design/enhancement/cashier-*.png`; modal final tanpa ikon memakai nama `cashier-confirm-clear-no-icon-*`. Foto produk tetap placeholder. TalkBack, pengenalan suara/kamera nyata, dan printer fisik belum diuji pada iterasi ini. Database/PIN aplikasi utama tidak diubah.
+
+## Navigasi Pengaturan — 17 Desember 2026
+
+Header global nama toko beserta tombol Pengaturan/Kunci dihapus dari layar setelah login. Nama toko tetap disimpan untuk profil dan struk. Pengaturan menjadi tujuan ketujuh pada bottom tab bar, sesudah Laporan, dengan ikon pengaturan dan semantics tab terpilih. Halamannya tampil langsung di area konten, bukan modal, sehingga tab bawah tetap tersedia. Aksi Backup pada Beranda menuju tab Pengaturan. Form profil, Backup & restore, dan Kunci aplikasi tetap tersedia. Back Android dari Pengaturan menuju Beranda; pemulihan backup tetap mengembalikan aplikasi ke Beranda.
