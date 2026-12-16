@@ -1,21 +1,65 @@
 import {useRef, useState} from 'react';
-import {Alert, SectionList, Switch, Text, View} from 'react-native';
+import {Alert, FlatList, Pressable, SectionList, Switch, Text, View} from 'react-native';
 import type {Store} from '../data/store';
 import {nominal, rupiah} from '../domain/money';
 import type {Product} from '../domain/types';
-import {Button, Card, colors, CurrencyField, Empty, Field, IconButton, Page, Sheet, showError, ui} from './shared';
+import {Button, colors, CurrencyField, Empty, Field, IconButton, Page, Sheet, showError, ui} from './shared';
 import {OptionField} from './OptionField';
 import {ProductFiles} from './ProductFiles';
 import {ProductBarcodePrint} from './ProductBarcodePrint';
 import {Barcode} from './Barcode';
-import {groupProducts} from '../domain/productGroups';
+import {categoryTone, groupProducts} from '../domain/productGroups';
+import {Icon} from './Icon';
 import {CategoryHeader} from './CategoryHeader';
 import {productConflict} from '../domain/productValidation';
 
-function ProductForm({store,product,onClose,onSaved}:{store:Store;product:Product|null;onClose:()=>void;onSaved:()=>void}) {
+function NewCategory({store,onClose,onSaved}:{store:Store;onClose:()=>void;onSaved:(name:string)=>void}) {
+  const [name,setName]=useState(''),[error,setError]=useState('');
+  const saving=useRef(false);
+  function save() {
+    if(saving.current)return;
+    const value=name.trim();
+    if(!value){setError('Isi nama kategori.');return;}
+    if(store.categories().some(c=>c.name.toLowerCase()===value.toLowerCase())){setError('Kategori sudah ada. Pilih kategori tersebut dari daftar.');return;}
+    saving.current=true;
+    try{store.addCategory(value);onSaved(value);}catch(e){saving.current=false;showError(e);}
+  }
+  return <Sheet title="Tambah kategori" onClose={onClose}><Page>
+    <Field label="Nama kategori" icon="tag" value={name} onChangeText={value=>{setName(value);setError('');}} placeholder="Contoh: Produk Lokal" maxLength={160}/>
+    {!!error&&<Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
+    <Button icon="check" title="Simpan kategori" onPress={save}/>
+  </Page></Sheet>;
+}
+
+function CategoryPicker({store,products,selected,onSelect,onClose,onChanged}:{store:Store;products:Product[];selected:string|null;onSelect:(name:string|null)=>void;onClose:()=>void;onChanged:()=>void}) {
+  const [search,setSearch]=useState(''),[adding,setAdding]=useState(false);
+  const term=search.trim().toLowerCase();
+  const categories=store.categories().filter(c=>c.name.toLowerCase().includes(term));
+  const counts=new Map<string,number>();
+  for(const product of products)counts.set(product.category,(counts.get(product.category)??0)+1);
+  return <Sheet title="Pilih kategori" onClose={onClose}>
+    <FlatList data={categories} keyExtractor={c=>c.name} keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.page,ui.compactList]}
+      ListHeaderComponent={<View style={{gap:12}}><Field label="Cari kategori" value={search} onChangeText={setSearch} placeholder="Nama kategori"/>
+        <Button title="Semua kategori" variant={selected===null?'primary':'secondary'} onPress={()=>onSelect(null)}/>
+        <Button icon="plus" title="Tambah kategori" variant="secondary" onPress={()=>setAdding(true)}/>
+      </View>}
+      ListEmptyComponent={<Text style={ui.muted}>Kategori tidak ditemukan. Tambahkan kategori baru.</Text>}
+      renderItem={({item})=>{
+        const tone=categoryTone(item.name),active=selected===item.name;
+        return <Pressable accessibilityRole="button" accessibilityLabel={`Kategori ${item.name}, ${counts.get(item.name)??0} produk`} accessibilityState={{selected:active}} onPress={()=>onSelect(item.name)} style={({pressed})=>[ui.compactCard,ui.between,{minHeight:64,borderWidth:1,borderColor:active?colors.primary:colors.border,backgroundColor:active?colors.lavender:colors.paper},pressed&&ui.pressed]}>
+          <View style={{padding:8,borderRadius:10,backgroundColor:tone.backgroundColor}}><Icon name="tag" size={20} color={tone.color}/></View>
+          <View style={[ui.fill,{gap:2}]}><Text style={ui.productName}>{item.name}</Text><Text style={ui.muted}>{counts.get(item.name)??0} produk</Text></View>
+          <Icon name={active?'check':'arrow'} size={18} color={active?colors.primary:colors.muted}/>
+        </Pressable>;
+      }}/>
+    {adding&&<NewCategory store={store} onClose={()=>setAdding(false)} onSaved={name=>{onChanged();onSelect(name);}}/>}
+  </Sheet>;
+}
+
+function ProductForm({store,product,initialCategory,onClose,onSaved}:{store:Store;product:Product|null;initialCategory?:string;onClose:()=>void;onSaved:()=>void}) {
   const [manualCode,setCode]=useState<string|null>(product?.code ?? null);
   const [name,setName]=useState(product?.name ?? '');
-  const [category,setCategory]=useState(product?.category ?? 'Umum');
+  const [category,setCategory]=useState(product?.category ?? initialCategory ?? 'Umum');
   const [manualBarcode,setBarcode]=useState<string|null>(product?.barcode && product.barcode!==product.code ? product.barcode : null);
   const [unit,setUnit]=useState(product?.unit ?? 'pcs');
   const [price,setPrice]=useState(product ? String(product.price) : '');
@@ -57,19 +101,45 @@ function ProductForm({store,product,onClose,onSaved}:{store:Store;product:Produc
 export function Catalog({store,onChanged}:{store:Store;onChanged:()=>void}) {
   const [search,setSearch]=useState(''),[all,setAll]=useState(false),[form,setForm]=useState<Product|null|undefined>(),[printProduct,setPrintProduct]=useState<Product>(),[batchPrint,setBatchPrint]=useState(false),[manage,setManage]=useState(false);
   const products=store.products(search,all);
+  const [category,setCategory]=useState<string|null>(null),[pickCategory,setPickCategory]=useState(false);
+  const [actions,setActions]=useState<string>();
+  function selectCategory(name:string|null){setCategory(name);setPickCategory(false);setActions(undefined);}
   function remove(product:Product) {
     const used=store.productHasSales(product.id);
     Alert.alert('Hapus produk?',used?`${product.name} sudah pernah terjual. Produk akan dinonaktifkan agar riwayat transaksi tetap aman. Tersedia kembali melalui tampilan produk nonaktif.`:`${product.name} belum pernah terjual dan akan dihapus permanen.`,[{text:'Batal',style:'cancel'},{text:used?'Nonaktifkan':'Hapus',style:'destructive',onPress:()=>{try{store.deleteProduct(product.id);onChanged();}catch(e){showError(e);}}}]);
   }
   return <View style={ui.fill}>
-    <SectionList sections={groupProducts(products)} stickySectionHeadersEnabled={false} keyExtractor={p=>p.id} keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.page,ui.compactList]}
-      ListHeaderComponent={<View style={{gap:14}}><View style={ui.between}><Text style={ui.title}>Produk</Text><Button icon="plus" title="Tambah produk" onPress={()=>setForm(null)} /></View><Field label="Cari produk" value={search} onChangeText={setSearch} placeholder="Nama, kode, atau barcode" /><Button icon="printer" title="Kelola & cetak" variant="secondary" onPress={()=>setManage(true)} /><View style={ui.between}><Text style={ui.muted}>Tampilkan produk nonaktif</Text><Switch trackColor={{false:colors.border,true:colors.primary}} thumbColor={colors.white} accessibilityLabel="Tampilkan produk nonaktif" value={all} onValueChange={setAll} /></View></View>}
-      ListEmptyComponent={<Empty title={search ? 'Produk tidak ditemukan' : 'Belum ada produk'} body="Tambahkan produk di sini atau masukkan produk custom saat transaksi." />}
-      renderSectionHeader={({section})=><CategoryHeader name={section.title} count={section.data.length}/>}
-      renderItem={({item:p})=><Card style={ui.compactCard}><View style={ui.between}><View style={ui.fill}><Text style={ui.productName}>{p.name}</Text><Text style={ui.productPrice}>{rupiah(p.price)} / {p.unit}</Text></View></View><View style={[ui.row,{justifyContent:'flex-end'}]}><IconButton icon="printer" label={`Cetak barcode ${p.name}`} onPress={()=>setPrintProduct(p)}/><IconButton icon="edit" label={`Ubah ${p.name}`} onPress={()=>setForm(p)}/><IconButton icon="trash" label={`Hapus ${p.name}`} onPress={()=>remove(p)}/></View><Text style={ui.muted}>{p.code} · {p.category}{p.active ? '' : ' · Nonaktif'}</Text></Card>} />
+    <SectionList sections={groupProducts(products,category)} stickySectionHeadersEnabled={false} keyExtractor={p=>p.id} keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.page,{gap:0}]}
+      renderSectionFooter={()=> <View style={{height:24}}/>}
+      ListHeaderComponent={<View style={{gap:14,marginBottom:16}}><View style={ui.between}><Text style={ui.title}>Produk</Text><Button icon="plus" title="Tambah produk" onPress={()=>setForm(null)} /></View><Field label="Cari produk" value={search} onChangeText={value=>{setSearch(value);setActions(undefined);}} placeholder="Nama, kode, atau barcode" /><View style={ui.row}><View style={ui.fill}><Button fitLabel icon="tag" title={category??'Semua kategori'} label="Pilih kategori produk" variant="secondary" onPress={()=>setPickCategory(true)}/></View><View style={ui.fill}><Button fitLabel icon="printer" title="Kelola & cetak" variant="secondary" onPress={()=>setManage(true)}/></View></View><View style={ui.between}><Text style={ui.muted}>Tampilkan produk nonaktif</Text><Switch trackColor={{false:colors.border,true:colors.primary}} thumbColor={colors.white} accessibilityLabel="Tampilkan produk nonaktif" value={all} onValueChange={value=>{setAll(value);setActions(undefined);}} /></View><Text style={ui.muted}>Tekan lama produk untuk melihat aksi.</Text></View>}
+      ListEmptyComponent={<Empty title={search ? 'Produk tidak ditemukan' : category ? 'Belum ada produk di kategori ini' : 'Belum ada produk'} body="Tambahkan produk di sini atau masukkan produk custom saat transaksi." />}
+      renderSectionHeader={({section})=><CategoryHeader colored name={section.title} count={section.data.length}/>}
+      renderItem={({item:p,index,section})=><Pressable
+        accessible={actions!==p.id}
+        accessibilityRole="button"
+        accessibilityLabel={`${p.name}, ${rupiah(p.price)} per ${p.unit}, ${p.code}${p.active?'':', Nonaktif'}`}
+        accessibilityHint="Tekan lama untuk melihat aksi produk."
+        accessibilityActions={[{name:'activate',label:'Tampilkan aksi produk'},{name:'longpress',label:'Tampilkan aksi produk'}]}
+        onAccessibilityAction={()=>setActions(p.id)}
+        onLongPress={()=>setActions(actions===p.id?undefined:p.id)}
+        style={({pressed})=>pressed&&ui.pressed}>
+        <View style={[ui.compactCard,{backgroundColor:colors.paper,borderWidth:1,borderTopWidth:0,borderColor:colors.border,borderRadius:0},index===section.data.length-1&&{borderBottomLeftRadius:12,borderBottomRightRadius:12}]}>
+          <View style={[ui.between,{alignItems:'flex-start'}]}>
+            <Text numberOfLines={2} style={[ui.productName,ui.fill]}>{p.name}</Text>
+            <Text style={[ui.productPrice,{maxWidth:'48%',textAlign:'right'}]}>{rupiah(p.price)}</Text>
+          </View>
+          <Text style={ui.muted}>{p.code} · {p.unit}{p.active?'':' · Nonaktif'}</Text>
+          {actions===p.id&&<View style={[ui.row,{justifyContent:'flex-end'}]}>
+            <IconButton icon="printer" label={`Cetak barcode ${p.name}`} onPress={()=>{setActions(undefined);setPrintProduct(p);}}/>
+            <IconButton icon="edit" label={`Ubah ${p.name}`} onPress={()=>{setActions(undefined);setForm(p);}}/>
+            <IconButton icon="trash" label={`Hapus ${p.name}`} onPress={()=>{setActions(undefined);remove(p);}}/>
+          </View>}
+        </View>
+      </Pressable>} />
     {manage&&<Sheet title="Kelola & cetak" onClose={()=>setManage(false)}><Page><ProductFiles store={store} onChanged={onChanged}/><Button icon="printer" title="Cetak barcode banyak produk" variant="secondary" onPress={()=>setBatchPrint(true)}/></Page></Sheet>}
     {batchPrint&&<ProductBarcodePrint store={store} products={store.products('',true)} onClose={()=>setBatchPrint(false)}/>}
     {printProduct&&<ProductBarcodePrint store={store} product={printProduct} onClose={()=>setPrintProduct(undefined)}/>}
-    {form!==undefined && <ProductForm store={store} product={form} onClose={()=>setForm(undefined)} onSaved={onChanged} />}
+    {pickCategory&&<CategoryPicker store={store} products={products} selected={category} onSelect={selectCategory} onClose={()=>setPickCategory(false)} onChanged={onChanged}/>}
+    {form!==undefined && <ProductForm store={store} product={form} initialCategory={category??undefined} onClose={()=>setForm(undefined)} onSaved={onChanged} />}
   </View>;
 }

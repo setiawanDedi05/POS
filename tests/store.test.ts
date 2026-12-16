@@ -24,6 +24,19 @@ function fixture(filename=':memory:') {
   return {store,native,day:(n:number)=>{now=new Date(`2026-11-${n.toString().padStart(2,'0')}T10:00:00Z`);}};
 }
 const cart=(price=100000):CartItem[]=>[{key:'custom',name:'Kopi',price,unit:'pcs',qty:1}];
+test('standalone categories persist before their first product and survive backup restore',()=>{
+  const {store}=fixture();
+  store.addCategory('  Produk Lokal  ');
+  store.addCategory('Produk Lokal');
+  assert.equal(store.categories().filter(c=>c.name==='Produk Lokal').length,1);
+  assert.equal(store.products().length,0);
+  assert.throws(()=>store.addCategory('   '),/Kategori/);
+  const {store:restored}=fixture();
+  restored.replaceSnapshot(store.snapshot());
+  assert.ok(restored.categories().some(c=>c.name==='Produk Lokal'));
+  restored.saveProduct({code:'LOKAL-1',name:'Kopi lokal',category:'Produk Lokal',barcode:null,unit:'bungkus',price:5000,active:1});
+  assert.equal(restored.products()[0].category,'Produk Lokal');
+});
 test('cash change, immutable snapshot, custom catalog and duplicate checkout',()=>{
   const {store}=fixture();
   const id=store.checkout('a',cart(),null,120000,'Tunai');

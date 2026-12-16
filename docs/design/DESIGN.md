@@ -119,7 +119,7 @@ Radius kartu 14dp, kartu ringkas dan badge status 12dp, kontrol/input/ikon 10dp,
 - **Icon buttons:** 48×48dp, radius 10dp, putih berborder, label aksesibilitas wajib.
 - **Inputs:** label tetap terlihat, tinggi dasar minimum 52dp, padding horizontal 15dp, border hijau saat fokus. Noneditable opacity 0.6. Input mata uang memiliki awalan Rp, angka tabular 20sp/700, dan pesan validasi Rupiah bulat.
 - **Chips:** minimum tinggi 48dp, padding 8dp vertikal/10dp horizontal, latar putih; aktif memakai selected, border hijau, teks primary-ink, dan selected accessibility state.
-- **Categories:** header kategori memakai background netral, border 1dp, radius 12dp, padding 12dp, margin atas 10dp, serta nama dan jumlah produk berwarna ink. Kartu katalog/kasir tidak memakai warna khusus per kategori.
+- **Categories:** header kategori Produk memakai ikon tag dan badge jumlah bertint pastel dari `categoryTone`, dengan judul netral tanpa kotak berbingkai. Jarak atas 16dp memisahkan kelompok; padding atas 8dp dan bawah 4dp menjaga kedekatan dengan produk. Header pemilih produk Kasir tetap netral. Nama dan jumlah produk selalu terlihat. Kartu produk tetap netral.
 - **Switches:** Switch native pada katalog, kasir, keuangan, backup, dan cetak barcode memakai track aktif primary, track tidak aktif border, serta thumb putih. Warna track tidak menggantikan label kontrol.
 - **Cards/status:** kartu datar dengan token radius/padding; badge status memiliki titik kecil dan label. Warna tidak menggantikan teks.
 - **Navigation:** tablist dengan role tab dan selected state. Ikon 21dp, jarak ikon/label 4dp; Kasir memuat jumlah baris keranjang dan accessibility hint.
@@ -142,3 +142,19 @@ Radius kartu 14dp, kartu ringkas dan badge status 12dp, kontrol/input/ikon 10dp,
 - **Don't** menerapkan palet aplikasi ke barcode atau struk cetak.
 
 Dokumentasi ini bersumber dari kode. Bukti screenshot dan hasil pemeriksaan visual sesi ini dilaporkan terpisah; dokumen ini tidak mengklaim semua layar, ukuran font, perangkat, atau model printer sudah diuji.
+
+## Kategori produk — 16 Desember 2026
+
+Sesuai enhancement pengguna, header kategori di halaman Produk memakai varian warna pastel stabil dari `categoryTone`. Nama dan jumlah produk tetap ditampilkan; kartu produk tetap netral. Pemilih kategori menampilkan penanda warna, pencarian, jumlah produk, pilihan Semua kategori, dan aksi Tambah kategori. Filter kategori digabung dengan pencarian produk dan pilihan produk nonaktif. Kategori baru dapat disimpan tanpa produk; form produk baru mengikuti kategori yang dipilih. Pemilih produk pada kasir mempertahankan header netral.
+
+### Kartu produk ringkas
+
+Kartu Produk menampilkan nama dan harga dalam satu baris utama, lalu kode dan satuan di bawahnya. Nama maksimal dua baris; harga tetap boleh membungkus agar nominal utuh. Tiga tombol aksi disembunyikan sampai kartu ditekan lama. Hanya satu kartu menampilkan aksi; tekan lama lagi untuk menutup. Aksi aktivasi aksesibilitas juga membuka tombol. Filter/pencarian menutup aksi yang sedang terbuka. Konfirmasi hapus/nonaktif tetap menggunakan alur sebelumnya.
+
+### Penyempurnaan pengelompokan kategori
+
+Header kategori Produk menjadi label bagian, bukan kartu besar yang menyerupai tombol. Ikon tag dan badge jumlah memakai warna kategori yang sama dengan pemilih kategori. Nama panjang dapat membungkus, sementara jumlah tetap utuh. Pada pemilih kategori, jumlah berada di bawah nama; pilihan aktif memakai latar hijau dan tanda centang, sehingga warna kategori bukan satu-satunya petunjuk. Kartu ringkas dan aksi tekan lama tetap berlaku.
+
+### Kelompok produk sebagai satu kesatuan
+
+Setiap kategori pada katalog kini membentuk satu panel: header bertint tersambung langsung ke baris produk putih. Produk dalam kategori yang sama dipisahkan garis tipis, tanpa celah antarkartu. Sudut bawah hanya membulat pada produk terakhir. Jarak 24dp memisahkan kategori berikutnya. Virtualisasi SectionList, filter, serta aksi tekan lama tetap dipertahankan. Ketentuan panel ini menggantikan deskripsi header tanpa kotak di atas.
