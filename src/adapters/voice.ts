@@ -1,5 +1,6 @@
 import {NativeEventEmitter, NativeModules, PermissionsAndroid} from 'react-native';
 import Device from './PosDevice';
+import {runVoiceSession} from './voiceSession';
 
 export async function listenVoiceOrder(onPartial?: (text: string) => void): Promise<string[]> {
   const permission = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO, {
@@ -19,7 +20,7 @@ export async function listenVoiceOrder(onPartial?: (text: string) => void): Prom
     if (typeof text === 'string') onPartial?.(text);
   }) : null;
   try {
-    return await Device.listenSpeech();
+    return await runVoiceSession(() => Device.listenSpeech(), cancelVoiceOrder);
   } finally {
     sub?.remove();
   }
