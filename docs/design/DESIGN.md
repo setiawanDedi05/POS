@@ -158,3 +158,35 @@ Header kategori Produk menjadi label bagian, bukan kartu besar yang menyerupai t
 ### Kelompok produk sebagai satu kesatuan
 
 Setiap kategori pada katalog kini membentuk satu panel: header bertint tersambung langsung ke baris produk putih. Produk dalam kategori yang sama dipisahkan garis tipis, tanpa celah antarkartu. Sudut bawah hanya membulat pada produk terakhir. Jarak 24dp memisahkan kategori berikutnya. Virtualisasi SectionList, filter, serta aksi tekan lama tetap dipertahankan. Ketentuan panel ini menggantikan deskripsi header tanpa kotak di atas.
+
+### Bentuk map bersekat
+
+Referensi pengguna adalah map dokumen bersekat. Setiap kelompok Produk memakai tab nama kategori berwarna di kiri atas, tersambung ke bibir map dan daftar produk. Jumlah produk berada di kanan tab. Border kelompok mengikuti warna kategori; isi tetap putih agar nama dan nominal mudah dibaca. Tab dapat membungkus nama panjang. Pemisahan 24dp dan aksi tekan lama tetap berlaku. Ini menggantikan header panel selebar kelompok sebelumnya.
+
+### Tab kategori
+
+Katalog memakai tab kategori horizontal yang dapat digeser, termasuk Semua. Tab terpilih memakai warna kategori, bobot tebal, dan semantics selected. Satu panel menampilkan hasil tab aktif; pencarian produk dan pilihan nonaktif tetap diterapkan. Cari kategori membuka pencarian dan tambah kategori yang sudah ada. Nama tab panjang dapat membungkus dalam lebar maksimal 240dp; target sentuh minimal 48dp. Ini menggantikan daftar map kategori bertumpuk sebelumnya.
+
+### Tab kategori bertumpuk
+
+Label penuh hanya pada kategori aktif di depan. Sekat kategori lain di bawahnya hanya menampilkan warna, dengan target 48dp dan label aksesibilitas nama kategori. Ketuk sekat untuk mengganti kategori; Cari kategori tetap menyediakan pencarian berdasarkan nama. Sekat dapat digeser horizontal. Ini menggantikan tab dengan semua label terlihat.
+
+### Sekat sejajar
+
+Perbaikan referensi map: tab aktif di kiri, sekat warna lain saling bertumpuk di kanan. Semua bagian bawah sejajar dan tersambung panel. Tidak memakai skew atau offset diagonal. Label aktif dapat membungkus maksimal 60% lebar; sekat lain dapat digeser. Typecheck, lint, build QA, dan screenshot emulator 343dp berhasil. Bukti: product-aligned-stack-343.png.
+
+### Tumpukan label sejajar
+
+Referensi terakhir menggantikan tab berjajar: label kategori aktif berada di depan, maksimal delapan ujung label berwarna bertumpuk dengan pergeseran horizontal 12dp dan dasar sejajar. Ketuk seluruh tumpukan membuka pemilih kategori berdasarkan nama; semua kategori tetap tersedia di sana. Tidak ada target sentuh sempit pada ujung label. Label aktif dapat membungkus. Screenshot QA: product-label-pile-343.png.
+
+### Label aktif ringkas dan pergantian langsung
+
+Label aktif maksimal 42% lebar dan mengikuti panjang teks. Sekat warna lain memakai area sentuh 48dp; bentuknya melampaui area 12dp untuk efek bertumpuk tanpa mempersempit area ketuk. Sekat dapat digeser horizontal dan diketuk langsung. Cari kategori tetap tersedia. Emulator QA 343dp memverifikasi Rokok ke Semua, kategori kosong Alat Tulis, lalu Semua. Rekaman: product-category-switch.mp4; screenshot: product-compact-label-tabs-343.png. Typecheck, lint, dan build QA lulus.
+
+### Sekat berlabel dan transisi
+
+Label nonaktif tampil hingga dua baris di sekat warna yang bertumpuk 12dp. Label aktif tetap ringkas maksimal 42%. Ketuk sekat mengganti kategori langsung. Transisi opacity 220ms memakai native driver, dihentikan sebelum transisi baru, dan dimatikan ketika Reduce Motion aktif. Subscription dibersihkan saat unmount. QA emulator memverifikasi perpindahan kategori dan state kosong. Screenshot product-labeled-stack-343.png dan video product-labeled-stack-switch.mp4. Typecheck, lint, dan build QA lulus; TalkBack dan perangkat fisik belum diuji.
+
+### Urutan tetap dan tab aktif menonjol
+
+Semua tab berada pada urutan tetap; pilihan tidak dipindahkan ke awal. Tab nonaktif tinggi 48dp, aktif 60dp dengan animasi 220ms dan Reduce Motion. Wadah tetap 64dp sehingga panel tidak bergeser ketika status berubah. Label maksimal dua baris, lebar tab 132dp; daftar horizontal dapat digeser. QA 343dp memverifikasi tab kedua aktif di tengah dan perpindahan bolak-balik. Bukti product-raised-tab-343.png dan product-raised-tab-switch.mp4.

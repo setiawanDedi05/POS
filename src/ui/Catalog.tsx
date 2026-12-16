@@ -1,5 +1,5 @@
-import {useRef, useState} from 'react';
-import {Alert, FlatList, Pressable, SectionList, Switch, Text, View} from 'react-native';
+import {useEffect, useRef, useState} from 'react';
+import {AccessibilityInfo, Animated, Easing, Alert, FlatList, Pressable, ScrollView, Switch, Text, View} from 'react-native';
 import type {Store} from '../data/store';
 import {nominal, rupiah} from '../domain/money';
 import type {Product} from '../domain/types';
@@ -8,10 +8,25 @@ import {OptionField} from './OptionField';
 import {ProductFiles} from './ProductFiles';
 import {ProductBarcodePrint} from './ProductBarcodePrint';
 import {Barcode} from './Barcode';
-import {categoryTone, groupProducts} from '../domain/productGroups';
+import {categoryTone} from '../domain/productGroups';
 import {Icon} from './Icon';
-import {CategoryHeader} from './CategoryHeader';
 import {productConflict} from '../domain/productValidation';
+
+function CategoryTab({name,active,reduceMotion,onPress}:{name:string|null;active:boolean;reduceMotion:boolean;onPress:()=>void}) {
+  const lift=useRef(new Animated.Value(active?1:0)).current;
+  useEffect(()=>{
+    lift.stopAnimation();
+    if(reduceMotion){lift.setValue(active?1:0);return;}
+    const animation=Animated.timing(lift,{toValue:active?1:0,duration:220,easing:Easing.out(Easing.cubic),useNativeDriver:false});
+    animation.start();return ()=>animation.stop();
+  },[active,reduceMotion,lift]);
+  const tone=name===null?{backgroundColor:colors.lavender,borderColor:colors.primary,color:colors.primaryInk}:categoryTone(name);
+  return <Pressable accessibilityRole="tab" accessibilityLabel={`Kategori ${name??'Semua produk'}`} accessibilityState={{selected:active}} onPress={onPress} style={({pressed})=>[{width:132,height:64,justifyContent:'flex-end',zIndex:active?1:0},pressed&&ui.pressed]}>
+    <Animated.View pointerEvents="none" style={{height:lift.interpolate({inputRange:[0,1],outputRange:[48,60]}),justifyContent:'center',paddingHorizontal:16,borderTopLeftRadius:10,borderTopRightRadius:10,borderWidth:1,borderBottomWidth:0,borderColor:active?tone.borderColor:colors.border,backgroundColor:tone.backgroundColor}}>
+      <Text numberOfLines={2} style={[ui.label,{color:tone.color,fontWeight:active?'800':'500'}]}>{name??'Semua'}</Text>
+    </Animated.View>
+  </Pressable>;
+}
 
 function NewCategory({store,onClose,onSaved}:{store:Store;onClose:()=>void;onSaved:(name:string)=>void}) {
   const [name,setName]=useState(''),[error,setError]=useState('');
@@ -103,18 +118,39 @@ export function Catalog({store,onChanged}:{store:Store;onChanged:()=>void}) {
   const products=store.products(search,all);
   const [category,setCategory]=useState<string|null>(null),[pickCategory,setPickCategory]=useState(false);
   const [actions,setActions]=useState<string>();
-  function selectCategory(name:string|null){setCategory(name);setPickCategory(false);setActions(undefined);}
+  const visibleProducts=category===null?products:products.filter(p=>p.category===category);
+  const panelTone=category===null?{borderColor:colors.border}:categoryTone(category);
+  const transition=useRef(new Animated.Value(1)).current;
+  const reduceMotion=useRef(true);
+  useEffect(()=>{
+    let mounted=true;
+    AccessibilityInfo.isReduceMotionEnabled().then(value=>{if(mounted)reduceMotion.current=value;}).catch(()=>{});
+    const subscription=AccessibilityInfo.addEventListener('reduceMotionChanged',value=>{reduceMotion.current=value;if(value){transition.stopAnimation();transition.setValue(1);}});
+    return ()=>{mounted=false;subscription.remove();transition.stopAnimation();};
+  },[transition]);
+  function selectCategory(name:string|null){
+    setCategory(name);setPickCategory(false);setActions(undefined);
+    transition.stopAnimation();
+    if(reduceMotion.current){transition.setValue(1);return;}
+    transition.setValue(0.65);
+    Animated.timing(transition,{toValue:1,duration:220,easing:Easing.out(Easing.cubic),useNativeDriver:true}).start();
+  }
   function remove(product:Product) {
     const used=store.productHasSales(product.id);
     Alert.alert('Hapus produk?',used?`${product.name} sudah pernah terjual. Produk akan dinonaktifkan agar riwayat transaksi tetap aman. Tersedia kembali melalui tampilan produk nonaktif.`:`${product.name} belum pernah terjual dan akan dihapus permanen.`,[{text:'Batal',style:'cancel'},{text:used?'Nonaktifkan':'Hapus',style:'destructive',onPress:()=>{try{store.deleteProduct(product.id);onChanged();}catch(e){showError(e);}}}]);
   }
-  return <View style={ui.fill}>
-    <SectionList sections={groupProducts(products,category)} stickySectionHeadersEnabled={false} keyExtractor={p=>p.id} keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.page,{gap:0}]}
-      renderSectionFooter={()=> <View style={{height:24}}/>}
-      ListHeaderComponent={<View style={{gap:14,marginBottom:16}}><View style={ui.between}><Text style={ui.title}>Produk</Text><Button icon="plus" title="Tambah produk" onPress={()=>setForm(null)} /></View><Field label="Cari produk" value={search} onChangeText={value=>{setSearch(value);setActions(undefined);}} placeholder="Nama, kode, atau barcode" /><View style={ui.row}><View style={ui.fill}><Button fitLabel icon="tag" title={category??'Semua kategori'} label="Pilih kategori produk" variant="secondary" onPress={()=>setPickCategory(true)}/></View><View style={ui.fill}><Button fitLabel icon="printer" title="Kelola & cetak" variant="secondary" onPress={()=>setManage(true)}/></View></View><View style={ui.between}><Text style={ui.muted}>Tampilkan produk nonaktif</Text><Switch trackColor={{false:colors.border,true:colors.primary}} thumbColor={colors.white} accessibilityLabel="Tampilkan produk nonaktif" value={all} onValueChange={value=>{setAll(value);setActions(undefined);}} /></View><Text style={ui.muted}>Tekan lama produk untuk melihat aksi.</Text></View>}
+  return <Animated.View style={[ui.fill,{opacity:transition}]}>
+    <FlatList data={visibleProducts} keyExtractor={p=>p.id} keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.page,{gap:0}]}
+      ListHeaderComponent={<View style={{gap:14,marginBottom:0}}><View style={ui.between}><Text style={ui.title}>Produk</Text><Button icon="plus" title="Tambah produk" onPress={()=>setForm(null)} /></View><Field label="Cari produk" value={search} onChangeText={value=>{setSearch(value);setActions(undefined);}} placeholder="Nama, kode, atau barcode" /><View style={ui.row}><View style={ui.fill}><Button fitLabel icon="tag" title="Cari kategori" label="Pilih kategori produk" variant="secondary" onPress={()=>setPickCategory(true)}/></View><View style={ui.fill}><Button fitLabel icon="printer" title="Kelola & cetak" variant="secondary" onPress={()=>setManage(true)}/></View></View><View style={ui.between}><Text style={ui.muted}>Tampilkan produk nonaktif</Text><Switch trackColor={{false:colors.border,true:colors.primary}} thumbColor={colors.white} accessibilityLabel="Tampilkan produk nonaktif" value={all} onValueChange={value=>{setAll(value);setActions(undefined);}} /></View><Text style={ui.muted}>Tekan lama produk untuk melihat aksi.</Text>
+        <View>
+          <ScrollView horizontal accessibilityRole="tablist" showsHorizontalScrollIndicator={false} contentContainerStyle={{alignItems:'flex-end'}}>
+            {[null,...store.categories().map(c=>c.name)].map(name=><CategoryTab key={name??'all'} name={name} active={category===name} reduceMotion={reduceMotion.current} onPress={()=>selectCategory(name)}/>)}
+          </ScrollView>
+          <View style={[ui.between,{padding:12,borderWidth:1,borderColor:panelTone.borderColor,backgroundColor:colors.paper}]}><Text style={ui.muted}>{visibleProducts.length} produk</Text><Text style={[ui.muted,{flex:1,textAlign:'right'}]}>Ketuk atau geser sekat warna</Text></View>
+        </View>
+      </View>}
       ListEmptyComponent={<Empty title={search ? 'Produk tidak ditemukan' : category ? 'Belum ada produk di kategori ini' : 'Belum ada produk'} body="Tambahkan produk di sini atau masukkan produk custom saat transaksi." />}
-      renderSectionHeader={({section})=><CategoryHeader colored name={section.title} count={section.data.length}/>}
-      renderItem={({item:p,index,section})=><Pressable
+      renderItem={({item:p,index})=><Pressable
         accessible={actions!==p.id}
         accessibilityRole="button"
         accessibilityLabel={`${p.name}, ${rupiah(p.price)} per ${p.unit}, ${p.code}${p.active?'':', Nonaktif'}`}
@@ -123,7 +159,7 @@ export function Catalog({store,onChanged}:{store:Store;onChanged:()=>void}) {
         onAccessibilityAction={()=>setActions(p.id)}
         onLongPress={()=>setActions(actions===p.id?undefined:p.id)}
         style={({pressed})=>pressed&&ui.pressed}>
-        <View style={[ui.compactCard,{backgroundColor:colors.paper,borderWidth:1,borderTopWidth:0,borderColor:colors.border,borderRadius:0},index===section.data.length-1&&{borderBottomLeftRadius:12,borderBottomRightRadius:12}]}>
+        <View style={[ui.compactCard,{backgroundColor:colors.paper,borderWidth:1,borderTopWidth:0,borderColor:panelTone.borderColor,borderRadius:0},index===visibleProducts.length-1&&{borderBottomLeftRadius:12,borderBottomRightRadius:12}]}>
           <View style={[ui.between,{alignItems:'flex-start'}]}>
             <Text numberOfLines={2} style={[ui.productName,ui.fill]}>{p.name}</Text>
             <Text style={[ui.productPrice,{maxWidth:'48%',textAlign:'right'}]}>{rupiah(p.price)}</Text>
@@ -141,5 +177,5 @@ export function Catalog({store,onChanged}:{store:Store;onChanged:()=>void}) {
     {printProduct&&<ProductBarcodePrint store={store} product={printProduct} onClose={()=>setPrintProduct(undefined)}/>}
     {pickCategory&&<CategoryPicker store={store} products={products} selected={category} onSelect={selectCategory} onClose={()=>setPickCategory(false)} onChanged={onChanged}/>}
     {form!==undefined && <ProductForm store={store} product={form} initialCategory={category??undefined} onClose={()=>setForm(undefined)} onSaved={onChanged} />}
-  </View>;
+  </Animated.View>;
 }
