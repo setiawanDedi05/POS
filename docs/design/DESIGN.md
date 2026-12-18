@@ -404,3 +404,18 @@ Aturan ini menggantikan catatan historis tentang modal form tengah dan batas 80%
 - Tombol, ikon aktif, tab, ilustrasi, style bersama, dan grafik memakai context tema. Accent surface mengikuti primary; warna status keuangan/kategori tetap dibedakan. Tidak ada remount shell atau perubahan keranjang/PIN dari aksi warna.
 - Primary harus cukup gelap untuk kontras putih minimum 4.5:1. Setting primary ikut backup, dibaca pada startup, dan diterapkan lagi setelah restore. Warna default dipakai bila setting hilang/tidak valid.
 - Regresi token warna ditambahkan; belum dijalankan pada perangkat atau melalui tes aplikasi.
+
+
+### Respons katalog setelah import besar
+
+- Dataset contoh pengguna berisi 877 produk, 18 kategori, tanpa foto. Snapshot produk/kategori dan indeks ID foto di-cache berdasarkan revisi aplikasi; membuka modal tidak mengulang query daftar. Revisi tetap diperbarui setelah mutasi dan refresh foreground.
+- Foto hanya dibaca untuk ID yang memiliki foto dan nilainya di-cache sampai revisi berubah. Grid memakai kartu memoized, callback pilih stabil, serta batch/window render lebih kecil. Form edit membaca foto secara lazy dan memoizes katalog, satuan, kategori, kode, serta konflik input.
+- Validasi database saat simpan tetap berjalan. Tidak mengimpor fixture ke database pengguna atau mengubah produk/transaksi saat investigasi. Perbaikan belum diprofil di perangkat, sehingga tidak mengklaim angka peningkatan waktu render.
+
+
+### Scan kemasan otomatis
+
+- Pilihan Foto kemasan membuka kamera internal CameraX secara otomatis, tanpa tombol mengambil foto atau aplikasi kamera eksternal. Frame tengah diproses berkala; descriptor katalog disiapkan sekali di worker, bukan setiap frame. Frame kamera tidak disimpan ke galeri/file.
+- Setelah kandidat teratas stabil tiga frame dan melewati gerbang jarak kemiripan, kamera menutup lalu maksimal lima kandidat ditampilkan untuk dipilih kasir. Gerbang jarak 0.4 adalah heuristik awal, bukan confidence/akurasi terkalibrasi. Lihat kandidat tersedia sebagai fallback pada preview. Tidak menambah produk otomatis.
+- Batal kamera kembali ke kasir. Pilihan galeri dan pencarian manual tetap tersedia. Foto katalog diperlukan; katalog tanpa foto menampilkan penjelasan tanpa membuka kamera.
+- Payload foto tidak dikirim lewat Intent extras; referensi sesi dilepas setelah hasil atau penghentian modul. Izin, kamera tak tersedia, foto rusak, dan penghentian activity ditangani. Fitur memerlukan APK baru; belum dibuild atau diuji pada perangkat pada iterasi ini.
