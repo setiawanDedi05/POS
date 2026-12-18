@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Image, Switch, Text, View } from 'react-native';
 import Device from '../../../shared/adapters/PosDevice';
 import { captureProductPhoto } from '../../../shared/adapters/camera';
@@ -36,7 +36,9 @@ export function ProductForm({
 }: ProductFormProps) {
   const { colors, ui } = useTheme();
 
-  const [photo, setPhoto] = useState(product ? store.setting(`productPhoto:${product.id}`) : '');
+  const [photo, setPhoto] = useState(() =>
+    product ? store.setting(`productPhoto:${product.id}`) : '',
+  );
   const [pickingPhoto, setPickingPhoto] = useState(false);
   const [photoSource, setPhotoSource] = useState(false);
   const photoLock = useRef(false);
@@ -72,20 +74,25 @@ export function ProductForm({
   const [unit, setUnit] = useState(product?.unit ?? 'pcs');
   const [price, setPrice] = useState(product ? String(product.price) : '');
   const [active, setActive] = useState(product?.active !== 0);
-  const code =
-    manualCode ??
-    (name.trim() && category.trim() ? store.nextProductCode(category, name, product?.id) : '');
-  const products = store.products('', true);
-  const categoryOptions = store.categories().map((option) => ({
-    ...option,
-    count: products.filter((item) => item.category === option.name).length,
-  }));
-  const conflict = productConflict(products, {
-    id: product?.id,
-    name,
-    code,
-    barcode: manualBarcode,
-  });
+  const products = useMemo(() => store.products('', true), [store]);
+  const units = useMemo(() => store.units(), [store]);
+  const categoryOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of products) {
+      counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
+    }
+    return store.categories().map((option) => ({ ...option, count: counts.get(option.name) ?? 0 }));
+  }, [store, products]);
+  const code = useMemo(
+    () =>
+      manualCode ??
+      (name.trim() && category.trim() ? store.nextProductCode(category, name, product?.id) : ''),
+    [store, manualCode, name, category, product?.id],
+  );
+  const conflict = useMemo(
+    () => productConflict(products, { id: product?.id, name, code, barcode: manualBarcode }),
+    [products, product?.id, name, code, manualBarcode],
+  );
   const saving = useRef(false);
   function save() {
     if (saving.current || photoLock.current || conflict) {
@@ -210,7 +217,7 @@ export function ProductForm({
           onChangeText={setPrice}
           placeholder="15.000"
         />
-        <OptionField label="Satuan" value={unit} onChange={setUnit} options={store.units()} />
+        <OptionField label="Satuan" value={unit} onChange={setUnit} options={units} />
         <Text accessibilityRole="header" style={ui.heading}>
           Kode & barcode
         </Text>

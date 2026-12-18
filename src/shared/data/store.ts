@@ -77,6 +77,14 @@ export class Store {
       value,
     );
   }
+  productPhotoIds() {
+    const prefix = 'productPhoto:';
+    return new Set(
+      this.db
+        .getAllSync<{ key: string }>('SELECT key FROM settings WHERE key LIKE ?', `${prefix}%`)
+        .map((row) => row.key.slice(prefix.length)),
+    );
+  }
   categories() {
     return this.db.getAllSync<{ name: string }>('SELECT name FROM categories ORDER BY name');
   }

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { rupiah } from '../../../shared/domain/money';
 import type { Product } from '../../../shared/domain/types';
@@ -9,9 +10,16 @@ type ProductCardProps = {
   photo: string;
   width: number;
   selected: boolean;
-  onPress: () => void;
+  onSelect: (product: Product) => void;
 };
-export function ProductCard({ product, index, photo, width, selected, onPress }: ProductCardProps) {
+export const ProductCard = memo(function ProductCard({
+  product,
+  index,
+  photo,
+  width,
+  selected,
+  onSelect,
+}: ProductCardProps) {
   const { colors, ui } = useTheme();
 
   return (
@@ -19,7 +27,7 @@ export function ProductCard({ product, index, photo, width, selected, onPress }:
       accessibilityRole="button"
       accessibilityLabel={`${product.name}, ${rupiah(product.price)} per ${product.unit}${product.active ? '' : ', Nonaktif'}`}
       accessibilityHint="Ketuk untuk membuka menu aksi produk."
-      onPress={onPress}
+      onPress={() => onSelect(product)}
       style={({ pressed }) => [
         {
           width: width,
@@ -116,4 +124,4 @@ export function ProductCard({ product, index, photo, width, selected, onPress }:
       </Text>
     </Pressable>
   );
-}
+});

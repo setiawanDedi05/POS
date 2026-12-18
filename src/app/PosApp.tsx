@@ -39,7 +39,7 @@ export function PosApp({ store, onLock }: PosAppProps) {
     tab === 'Pelanggan' || tab === 'Kasbon' || tab === 'Laporan' || tab === 'Pengaturan';
   const activeTab: Tab = secondary ? 'Beranda' : tab;
   const [original, setOriginal] = useState(false);
-  const [, setRevision] = useState(0);
+  const [revision, setRevision] = useState(0);
   const orderKey = useRef<string | null>(null);
   const refresh = () => setRevision((value) => value + 1);
   function lock() {
@@ -176,6 +176,7 @@ export function PosApp({ store, onLock }: PosAppProps) {
         )}
         {tab === 'Produk' && (
           <Catalog
+            revision={revision}
             store={store}
             onChanged={refresh}
             onBack={() => setTab('Beranda')}
