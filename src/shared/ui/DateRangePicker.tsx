@@ -1,19 +1,20 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Button } from '../../../shared/ui/Button';
-import { Icon } from '../../../shared/ui/Icon';
-import { Page } from '../../../shared/ui/Page';
-import { Sheet } from '../../../shared/ui/Sheet';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { Button } from './Button';
+import { Icon } from './Icon';
+import { Page } from './Page';
+import { Sheet } from './Sheet';
+import { useTheme } from './ThemeProvider';
 
-type HistoryDatePickerProps = {
+type DateRangePickerProps = {
   value: { start: string; end: string };
   onSelect: (range: { start: string; end: string }) => void;
   onClose: () => void;
 };
 
-export function HistoryDatePicker({ value, onSelect, onClose }: HistoryDatePickerProps) {
+export function DateRangePicker({ value, onSelect, onClose }: DateRangePickerProps) {
+  const { colors, ui } = useTheme();
+
   const [start, setStart] = useState(value.start);
   const [end, setEnd] = useState(value.end);
   const [editing, setEditing] = useState<'start' | 'end'>('start');

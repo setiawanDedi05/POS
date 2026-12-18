@@ -24,3 +24,10 @@ test('existing duplicate names from custom checkout remain editable without rena
     /Produk sudah ada/,
   );
 });
+
+test('Indonesian uppercase names and codes remain case insensitive', () => {
+  const item = { ...product, name: 'MI INSTAN', code: 'MI-001', barcode: 'ISI-123' };
+  assert.match(productConflict([item], { ...input, name: ' mi instan ' }), /Produk sudah ada/);
+  assert.match(productConflict([item], { ...input, code: 'mi-001' }), /Kode/);
+  assert.match(productConflict([item], { ...input, barcode: 'isi-123' }), /Barcode/);
+});

@@ -1,5 +1,6 @@
 import Svg, { Path } from 'react-native-svg';
-import { colors } from './theme';
+import { useTheme } from './ThemeProvider';
+
 const paths = {
   camera:
     'M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v11H2V8a2 2 0 0 1 2-2Z M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
@@ -56,14 +57,16 @@ const paths = {
 export type IconName = keyof typeof paths;
 type IconProps = { name: IconName; size?: number; color?: string };
 
-export function Icon({ name, size = 22, color = colors.primary }: IconProps) {
+export function Icon({ name, size = 22, color }: IconProps) {
+  const { colors } = useTheme();
+
   return (
     <Svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
       fill="none"
-      stroke={color}
+      stroke={color ?? colors.primary}
       strokeWidth={1.8}
       strokeLinecap="round"
       strokeLinejoin="round"

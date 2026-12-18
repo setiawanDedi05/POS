@@ -9,8 +9,7 @@ import {
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Icon } from './Icon';
-import { ui } from './styles';
-import { colors } from './theme';
+import { useTheme } from './ThemeProvider';
 
 export type ConnectedTab = { id: string; label: string; count: number; backgroundColor?: string };
 type TabProps = {
@@ -38,6 +37,8 @@ function Tab({
   onPress,
   onMeasure,
 }: TabProps) {
+  const { ui, colors } = useTheme();
+
   const [tabWidth, setTabWidth] = useState(100);
   const scale = compact ? 0.75 : 1;
   return (
@@ -144,6 +145,8 @@ type ConnectedTabsProps = {
 };
 
 export function ConnectedTabs({ tabs, value, onChange, compact = false }: ConnectedTabsProps) {
+  const { colors, ui } = useTheme();
+
   const { width } = useWindowDimensions();
   const scale = compact ? 0.75 : 1;
   const activeColor = tabs.find((tab) => tab.id === value)?.backgroundColor ?? colors.background;

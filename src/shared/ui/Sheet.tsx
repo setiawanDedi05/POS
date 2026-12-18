@@ -17,8 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { modalStyle } from './Dialog';
 import { Icon } from './Icon';
 import { Page } from './Page';
-import { ui } from './styles';
-import { colors } from './theme';
+import { useTheme } from './ThemeProvider';
 
 type SheetProps = {
   title: string;
@@ -28,6 +27,8 @@ type SheetProps = {
   payment?: boolean;
   fullScreen?: boolean;
   bottomHeight?: number;
+  footer?: React.ReactNode;
+  surface?: 'background' | 'paper';
 };
 
 export function Sheet({
@@ -38,10 +39,15 @@ export function Sheet({
   payment = false,
   fullScreen = false,
   bottomHeight,
+  footer,
+  surface = 'background',
 }: SheetProps) {
+  const { ui, colors } = useTheme();
+
   const { height } = useWindowDimensions();
   const [contentHeight, setContentHeight] = useState<number>();
   const [headerHeight, setHeaderHeight] = useState(68);
+  const [footerHeight, setFooterHeight] = useState(0);
   const fullscreen = payment || fullScreen;
   const entrance = useRef(new Animated.Value(fullscreen ? 0 : 1)).current;
   useEffect(() => {
@@ -76,7 +82,9 @@ export function Sheet({
     : Math.min(
         height * 0.85,
         bottomHeight ??
-          (contentHeight === undefined ? height * 0.85 : contentHeight + headerHeight + 16),
+          (contentHeight === undefined
+            ? height * 0.85
+            : contentHeight + headerHeight + (footer ? footerHeight : 0) + 16),
       );
   function close() {
     if (!busy) {
@@ -156,7 +164,7 @@ export function Sheet({
                 maxWidth: fullscreen ? undefined : 640,
                 borderTopLeftRadius: fullscreen ? 0 : 24,
                 borderTopRightRadius: fullscreen ? 0 : 24,
-                backgroundColor: colors.background,
+                backgroundColor: colors[surface],
                 overflow: 'hidden',
               }}
             >
@@ -222,6 +230,11 @@ export function Sheet({
                 </Text>
               </View>
               <View style={ui.fill}>{content}</View>
+              {footer && (
+                <View onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}>
+                  {footer}
+                </View>
+              )}
             </Animated.View>
           </SafeAreaView>
         </KeyboardAvoidingView>

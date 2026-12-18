@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -9,7 +9,6 @@ import {
   Text,
   TextInput,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import type { Store } from '../../../shared/data/store';
 import { rupiah } from '../../../shared/domain/money';
@@ -23,27 +22,27 @@ import { Icon } from '../../../shared/ui/Icon';
 import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
 import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { categoryTone } from '../domain/productGroups';
 import { Barcode } from './Barcode';
 import { CategoryPicker } from './CategoryPicker';
 import { ProductBarcodePrint } from './ProductBarcodePrint';
-import { ProductCard } from './ProductCard';
-import { ProductDetailPhoto } from './ProductDetailPhoto';
+import { ProductRow } from './ProductRow';
 import { ProductFiles } from './ProductFiles';
 import { ProductForm } from './ProductForm';
 
 type CatalogProps = {
+  revision: number;
   store: Store;
   onChanged: () => void;
   onBack: () => void;
   onCashier: () => void;
 };
 
-export function Catalog({ store, onChanged, onBack, onCashier }: CatalogProps) {
-  const { width } = useWindowDimensions();
-  const columnWidth = (width - 48) / 3;
+export function Catalog({ store, revision, onChanged, onBack, onCashier }: CatalogProps) {
+  const { colors, ui } = useTheme();
+
   const [searchFocused, setSearchFocused] = useState(false);
   const [search, setSearch] = useState('');
   const [all, setAll] = useState(false);
@@ -51,16 +50,38 @@ export function Catalog({ store, onChanged, onBack, onCashier }: CatalogProps) {
   const [printProduct, setPrintProduct] = useState<Product>();
   const [batchPrint, setBatchPrint] = useState(false);
   const [manage, setManage] = useState(false);
-  const products = store.products(search, all);
+  // Refresh snapshots after writes or foreground refresh, not modal state changes.
+  const products = useMemo(() => store.products(search, all), [store, search, all, revision]);
+  const categories = useMemo(() => store.categories(), [store, revision]);
   const [category, setCategory] = useState<string | null>(null);
   const [pickCategory, setPickCategory] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [actions, setActions] = useState<string>();
+  const selectProduct = useCallback((product: Product) => setActions(product.id), []);
+
   const [detail, setDetail] = useState<Product>();
   const selectedProduct = products.find((p) => p.id === actions);
-  const visibleProducts =
-    category === null ? products : products.filter((p) => p.category === category);
-  const panelColor = category === null ? '#EDE4FF' : categoryTone(category).backgroundColor;
+  const visibleProducts = useMemo(
+    () =>
+      category === null ? products : products.filter((product) => product.category === category),
+    [products, category],
+  );
+  const tabs = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const product of products) {
+      counts.set(product.category, (counts.get(product.category) ?? 0) + 1);
+    }
+    return [
+      { id: 'all', label: 'Semua', count: products.length, backgroundColor: colors.lavender },
+      ...categories.map((item) => ({
+        id: `category:${item.name}`,
+        label: item.name,
+        count: counts.get(item.name) ?? 0,
+        backgroundColor: categoryTone(item.name).backgroundColor,
+      })),
+    ];
+  }, [products, categories, colors.lavender]);
+  const panelColor = category === null ? colors.lavender : categoryTone(category).backgroundColor;
   const transition = useRef(new Animated.Value(1)).current;
   const reduceMotion = useRef(true);
   useEffect(() => {
@@ -193,7 +214,7 @@ export function Catalog({ store, onChanged, onBack, onCashier }: CatalogProps) {
             onPress={onCashier}
             style={{ width: 64, height: 48, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Icon name="cart" size={24} color="#7028FF" />
+            <Icon name="cart" size={24} color={colors.primary} />
           </Pressable>
         </View>
         <View
@@ -234,32 +255,23 @@ export function Catalog({ store, onChanged, onBack, onCashier }: CatalogProps) {
         </View>
 
         <ConnectedTabs
-          tabs={[
-            { id: 'all', label: 'Semua', count: products.length, backgroundColor: '#EDE4FF' },
-            ...store.categories().map((item) => ({
-              id: `category:${item.name}`,
-              label: item.name,
-              count: products.filter((product) => product.category === item.name).length,
-              backgroundColor: categoryTone(item.name).backgroundColor,
-            })),
-          ]}
+          tabs={tabs}
           value={category === null ? 'all' : `category:${category}`}
           onChange={(id) => selectCategory(id === 'all' ? null : id.slice(9))}
         />
         <View style={{ flex: 1, marginTop: -1, backgroundColor: panelColor, overflow: 'hidden' }}>
           <Animated.View style={{ flex: 1, opacity: transition }}>
             <FlatList
-              numColumns={3}
-              columnWrapperStyle={{ gap: 8 }}
+              initialNumToRender={12}
+              maxToRenderPerBatch={12}
+              windowSize={7}
               data={visibleProducts}
               keyExtractor={(p) => p.id}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{
-                paddingHorizontal: 16,
-                paddingTop: 12,
+                paddingTop: 8,
                 paddingBottom: 108,
-                gap: 10,
               }}
               ListEmptyComponent={
                 <Empty
@@ -273,14 +285,11 @@ export function Catalog({ store, onChanged, onBack, onCashier }: CatalogProps) {
                   body="Tambahkan produk di sini atau masukkan produk custom saat transaksi."
                 />
               }
-              renderItem={({ item, index }) => (
-                <ProductCard
+              renderItem={({ item }) => (
+                <ProductRow
                   product={item}
-                  index={index}
-                  photo={store.setting(`productPhoto:${item.id}`)}
-                  width={columnWidth}
                   selected={actions === item.id}
-                  onPress={() => setActions(item.id)}
+                  onSelect={selectProduct}
                 />
               )}
             />
@@ -299,7 +308,7 @@ export function Catalog({ store, onChanged, onBack, onCashier }: CatalogProps) {
         }}
       />
       {selectedProduct && (
-        <Sheet title={selectedProduct.name} onClose={() => setActions(undefined)}>
+        <Sheet title={selectedProduct.name} surface="paper" onClose={() => setActions(undefined)}>
           <Page>
             {(
               [
@@ -322,18 +331,18 @@ export function Catalog({ store, onChanged, onBack, onCashier }: CatalogProps) {
                     minHeight: 52,
                     paddingHorizontal: 12,
                     borderRadius: 14,
-                    backgroundColor: title === 'Hapus' ? colors.pink : colors.background,
+                    backgroundColor: pressed ? colors.background : colors.paper,
                   },
                   pressed && ui.pressed,
                 ]}
               >
-                <Icon name={icon} size={22} color={title === 'Hapus' ? '#FF1530' : '#201C2B'} />
+                <Icon name={icon} size={22} color={title === 'Hapus' ? colors.red : colors.ink} />
                 <Text
                   style={{
                     fontSize: 16,
                     lineHeight: 20,
                     fontWeight: '700',
-                    color: title === 'Hapus' ? '#FF1530' : '#201C2B',
+                    color: title === 'Hapus' ? colors.red : colors.ink,
                     marginLeft: 4,
                     includeFontPadding: false,
                   }}
@@ -348,10 +357,6 @@ export function Catalog({ store, onChanged, onBack, onCashier }: CatalogProps) {
       {detail && (
         <Sheet title="Detail produk" onClose={() => setDetail(undefined)}>
           <Page>
-            <ProductDetailPhoto
-              photo={store.setting(`productPhoto:${detail.id}`)}
-              name={detail.name}
-            />
             <Text style={ui.title}>{detail.name}</Text>
             <Text style={ui.price}>{rupiah(detail.price)}</Text>
             <Text style={ui.text}>Kategori: {detail.category}</Text>

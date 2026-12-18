@@ -8,9 +8,11 @@ import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
 import { Sheet } from '../../../shared/ui/Sheet';
 import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import {
   importProducts,
+  MAX_PRODUCT_CSV_BYTES,
   previewProducts,
   productCsv,
   templateCsv,
@@ -19,6 +21,8 @@ import {
 type ProductFilesProps = { store: Store; onChanged: () => void };
 
 export function ProductFiles({ store, onChanged }: ProductFilesProps) {
+  const { ui } = useTheme();
+
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<{ text: string; result: ProductPreview }>();
   const [message, setMessage] = useState('');
@@ -47,7 +51,7 @@ export function ProductFiles({ store, onChanged }: ProductFilesProps) {
     }
     setBusy(true);
     try {
-      const text = await Device.pickTextFile(2_000_000);
+      const text = await Device.pickTextFile(MAX_PRODUCT_CSV_BYTES);
       if (text !== null) {
         setPreview({ text, result: previewProducts(text, store.products('', true)) });
       }
@@ -98,6 +102,10 @@ export function ProductFiles({ store, onChanged }: ProductFilesProps) {
           onPress={() => save(true)}
         />
       </View>
+      <Text style={ui.muted}>
+        CSV produk hanya berisi kode, nama, kategori, barcode, satuan, dan harga. Kolom foto pada
+        CSV lama diabaikan dan tidak disimpan. File import maksimal 32 MB.
+      </Text>
       {!!message && <Text style={ui.muted}>{message}</Text>}
       {preview && (
         <Sheet title="Pratinjau import produk" onClose={() => setPreview(undefined)}>
@@ -113,7 +121,8 @@ export function ProductFiles({ store, onChanged }: ProductFilesProps) {
                 <Text style={ui.muted}>
                   Kode produk menjadi identitas pembaruan. Barcode kosong mengikuti kode. Harga
                   harus angka Rupiah bulat tanpa pemisah. Produk nonaktif yang diperbarui tetap
-                  nonaktif. Tidak ada perubahan sampai import dikonfirmasi.
+                  nonaktif. Kolom foto pada CSV lama diabaikan. Tidak ada perubahan sampai import
+                  dikonfirmasi.
                 </Text>
                 {preview.result.errors.map((error, i) => (
                   <Text key={i} style={ui.muted}>

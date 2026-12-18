@@ -11,8 +11,8 @@ import { Field } from '../../../shared/ui/Field';
 import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
 import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import {
   backupPassword,
   backupSummary,
@@ -28,6 +28,8 @@ type BackupProps = {
 };
 
 export function Backup({ store, onChanged, onRestored, onClose }: BackupProps) {
+  const { ui, colors } = useTheme();
+
   const [mode, setMode] = useState<'backup' | 'restore'>('backup');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -273,6 +275,7 @@ export function Backup({ store, onChanged, onRestored, onClose }: BackupProps) {
               />
             </View>
             <Button
+              loading={busy}
               title={busy ? 'Memproses…' : 'Lanjutkan restore'}
               variant="danger"
               disabled={busy || !accepted}

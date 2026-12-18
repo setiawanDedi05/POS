@@ -1,7 +1,9 @@
 import type { ViewStyle } from 'react-native';
+import { DEFAULT_PRIMARY, primaryTokens } from '../domain/appTheme';
 export const colors = {
   primary: '#7028FF',
   primaryInk: '#6020DA',
+  primaryMuted: '#B995FC',
   ink: '#201C2B',
   muted: '#797387',
   border: '#E7E3F0',
@@ -24,3 +26,12 @@ export const recessed: ViewStyle = {
   borderRadius: 10,
   backgroundColor: colors.paper,
 };
+
+export type ThemeColors = typeof colors;
+export function createColors(primary: string): ThemeColors {
+  try {
+    return { ...colors, ...primaryTokens(primary) };
+  } catch {
+    return { ...colors, ...primaryTokens(DEFAULT_PRIMARY) };
+  }
+}

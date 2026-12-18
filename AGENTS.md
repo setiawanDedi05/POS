@@ -80,3 +80,12 @@ Implementasi telah diotorisasi melalui instruksi “gas”. Stack dikoreksi peng
 - Jangan memakai `git add .`, `--no-stash`, atau menonaktifkan hook untuk melewati kegagalan. Periksa perubahan formatter pada staging sebelum mengulang commit. Refactor perpindahan file harus di-stage lengkap agar import pada snapshot commit tetap konsisten.
 - Perintah manual: `npm run format`, `npm run lint:fix`, `npm run check`. Hook tidak menjalankan tes aplikasi, build Android, pemasangan APK, screenshot, atau akses perangkat. Pemeriksaan tersebut tetap mengikuti scope dan instruksi pengguna.
 - Petunjuk developer dan batas otomatisasi ada di `docs/DEVELOPMENT.md`. Typecheck/lint/format tidak menggantikan pengujian perilaku atau validasi perangkat.
+
+
+## Tema warna aplikasi
+
+- Warna primary disimpan sebagai setting `primaryColor`. `primaryInk`, `lavender`, dan aksen lembut diturunkan otomatis melalui `src/shared/domain/appTheme.ts`; jangan menyimpan nilai turunan terpisah.
+- Komponen React mengambil `colors` dan `ui` dari `useTheme()`. Warna tema tidak boleh dibaca sebagai snapshot global pada StyleSheet. Gunakan hook style berbasis tema dan memoization untuk style besar.
+- Jangan hardcode warna brand pada tombol, ikon aktif, tab, grafik utama, atau ilustrasi. Warna semantik sukses/kasbon/hapus dan pembeda kategori/metode pembayaran tetap terpisah.
+- Terapkan tema lewat context, tanpa mengganti key atau me-remount shell aplikasi. Perubahan warna tidak boleh mengosongkan keranjang, form, atau sesi PIN.
+- Validasi kode HEX dan kontras tulisan putih sebelum simpan. Setting invalid dari backup lama/korrup kembali ke default; muat ulang tema setelah restore berhasil. Pencetakan struk/barcode tetap monokrom.

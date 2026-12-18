@@ -24,20 +24,22 @@ export async function scanProductBarcode() {
   return value;
 }
 
-export async function captureProductPhoto() {
-  if (typeof Device.captureProductPhoto !== 'function') {
+export async function scanProductPackaging(primary: string) {
+  if (typeof Device.scanPackaging !== 'function') {
     throw new Error(
-      'Kamera foto belum tersedia. Build dan pasang APK terbaru tanpa menghapus data.',
+      'Pemindai kemasan otomatis belum tersedia. Build dan pasang APK terbaru tanpa menghapus data.',
     );
   }
   const permission = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA, {
-    title: 'Kamera foto produk',
-    message: 'Izinkan kamera untuk memotret kemasan produk.',
+    title: 'Kamera untuk scan kemasan',
+    message: 'Izinkan kamera untuk mencari produk dari kemasan secara otomatis.',
     buttonPositive: 'Lanjutkan',
     buttonNegative: 'Batal',
   });
   if (permission !== PermissionsAndroid.RESULTS.GRANTED) {
-    throw new Error('Izin kamera belum diberikan. Aktifkan izin kamera di pengaturan aplikasi.');
+    throw new Error(
+      'Izin kamera belum diberikan. Cari produk secara manual atau aktifkan izin kamera.',
+    );
   }
-  return Device.captureProductPhoto();
+  return Device.scanPackaging(primary);
 }

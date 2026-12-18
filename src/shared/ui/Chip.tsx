@@ -1,11 +1,12 @@
 import { Pressable, Text } from 'react-native';
 import { Icon, type IconName } from './Icon';
-import { ui } from './styles';
-import { colors } from './theme';
+import { useTheme } from './ThemeProvider';
 
 type ChipProps = { title: string; active: boolean; onPress: () => void; icon?: IconName };
 
 export function Chip({ title, active, onPress, icon }: ChipProps) {
+  const { ui, colors } = useTheme();
+
   return (
     <Pressable
       accessibilityRole="button"

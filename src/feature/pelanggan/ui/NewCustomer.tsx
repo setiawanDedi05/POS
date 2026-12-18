@@ -7,12 +7,15 @@ import { Field } from '../../../shared/ui/Field';
 import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
 import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { CustomerRow } from './CustomerRow';
 
 type NewCustomerProps = { store: Store; onSaved: (id: string) => void; onClose: () => void };
 
 export function NewCustomer({ store, onSaved, onClose }: NewCustomerProps) {
+  const { ui } = useTheme();
+
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [separate, setSeparate] = useState(false);

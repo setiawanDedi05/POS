@@ -2,12 +2,13 @@ import { Pressable, Text, View } from 'react-native';
 import { rupiah } from '../../../shared/domain/money';
 import type { Sale } from '../../../shared/domain/types';
 import { Icon } from '../../../shared/ui/Icon';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
 
 type RecentSalesProps = { sales: readonly Sale[]; onOpen: (id: string) => void; onAll: () => void };
 
 export function RecentSales({ sales, onOpen, onAll }: RecentSalesProps) {
+  const { ui, colors } = useTheme();
+
   const recent = sales.slice(0, 3);
   return (
     <View style={{ marginTop: 8 }}>
@@ -78,7 +79,7 @@ export function RecentSales({ sales, onOpen, onAll }: RecentSalesProps) {
                 onPress={() => onOpen(sale.id)}
                 style={({ pressed }) => [
                   {
-                    minHeight: 74,
+                    minHeight: 64,
                     paddingHorizontal: 12,
                     paddingVertical: 10,
                     gap: 3,
@@ -99,7 +100,13 @@ export function RecentSales({ sales, onOpen, onAll }: RecentSalesProps) {
                       color: colors.ink,
                     }}
                   >
-                    {sale.number}
+                    {new Date(sale.created_at).toLocaleString('id-ID', {
+                      timeZone: sale.timezone,
+                      day: 'numeric',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
                   </Text>
                   <Text
                     style={{
@@ -129,15 +136,6 @@ export function RecentSales({ sales, onOpen, onAll }: RecentSalesProps) {
                     </Text>
                   </View>
                 </View>
-                <Text style={{ fontSize: 11, lineHeight: 15, color: colors.muted }}>
-                  {new Date(sale.created_at).toLocaleString('id-ID', {
-                    timeZone: sale.timezone,
-                    day: 'numeric',
-                    month: 'short',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </Text>
               </Pressable>
             );
           })

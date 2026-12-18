@@ -12,8 +12,8 @@ import { MoneyLine } from '../../../shared/ui/MoneyLine';
 import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
 import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { PaymentMethods } from './PaymentMethods';
 
 type DebtPaymentFormProps = {
@@ -24,6 +24,8 @@ type DebtPaymentFormProps = {
 };
 
 export function DebtPaymentForm({ store, customerId, onChanged, onClose }: DebtPaymentFormProps) {
+  const { ui, colors } = useTheme();
+
   const customer = store.customers().find((c) => c.id === customerId);
   const [amount, setAmount] = useState(() => String(customer?.balance ?? 0));
   const [method, setMethod] = useState<Method>('Tunai');
@@ -146,6 +148,7 @@ export function DebtPaymentForm({ store, customerId, onChanged, onClose }: DebtP
         )}
         <Button
           icon="check"
+          loading={busy}
           title={busy ? 'Menyimpan…' : 'Simpan pembayaran'}
           disabled={!canSave}
           onPress={() =>

@@ -10,15 +10,15 @@ import { Catalog } from '../feature/produk/ui/Catalog';
 import { History } from '../feature/riwayat/ui/History';
 import { SaleDetails } from '../feature/riwayat/ui/SaleDetails';
 import type { Store } from '../shared/data/store';
+import { DEFAULT_PRIMARY, PRIMARY_COLOR_SETTING } from '../shared/domain/appTheme';
 import type { CartItem } from '../shared/domain/types';
 import { AppAlert as Alert } from '../shared/ui/AppAlert';
 import { Icon, type IconName } from '../shared/ui/Icon';
-import { ui } from '../shared/ui/styles';
-import { colors } from '../shared/ui/theme';
+import { useTheme } from '../shared/ui/ThemeProvider';
 
 const tabs = ['Beranda', 'Kasir', 'Produk', 'Riwayat'] as const;
 type Tab = (typeof tabs)[number];
-type Screen = Tab | 'Pelanggan' | 'Laporan' | 'Pengaturan';
+type Screen = Tab | 'Pelanggan' | 'Kasbon' | 'Laporan' | 'Pengaturan';
 const tabIcons: Record<Tab, IconName> = {
   Beranda: 'home',
   Kasir: 'calculator',
@@ -29,14 +29,17 @@ const tabIcons: Record<Tab, IconName> = {
 type PosAppProps = { store: Store; onLock: () => void };
 
 export function PosApp({ store, onLock }: PosAppProps) {
+  const { ui, colors, setPrimary } = useTheme();
+
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Screen>('Beranda');
   const [cart, setCart] = useState<CartItem[]>([]);
   const [selectedSale, setSelectedSale] = useState<string>();
-  const secondary = tab === 'Pelanggan' || tab === 'Laporan' || tab === 'Pengaturan';
+  const secondary =
+    tab === 'Pelanggan' || tab === 'Kasbon' || tab === 'Laporan' || tab === 'Pengaturan';
   const activeTab: Tab = secondary ? 'Beranda' : tab;
   const [original, setOriginal] = useState(false);
-  const [, setRevision] = useState(0);
+  const [revision, setRevision] = useState(0);
   const orderKey = useRef<string | null>(null);
   const refresh = () => setRevision((value) => value + 1);
   function lock() {
@@ -83,6 +86,7 @@ export function PosApp({ store, onLock }: PosAppProps) {
     };
   }, []);
   function restored() {
+    setPrimary(store.setting(PRIMARY_COLOR_SETTING) || DEFAULT_PRIMARY);
     setCart([]);
     orderKey.current = null;
     setSelectedSale(undefined);
@@ -109,7 +113,7 @@ export function PosApp({ store, onLock }: PosAppProps) {
     setTab('Riwayat');
   }
   return (
-    <View style={[ui.fill, tab === 'Kasir' && { backgroundColor: '#FAF7FF' }]}>
+    <View style={[ui.fill, tab === 'Kasir' && { backgroundColor: colors.background }]}>
       {tab === 'Kasir' && (
         <View
           pointerEvents="none"
@@ -119,7 +123,7 @@ export function PosApp({ store, onLock }: PosAppProps) {
             right: 0,
             top: -insets.top,
             height: insets.top,
-            backgroundColor: '#FAF7FF',
+            backgroundColor: colors.background,
           }}
         />
       )}
@@ -154,6 +158,7 @@ export function PosApp({ store, onLock }: PosAppProps) {
             onCatalog={() => setTab('Produk')}
             onSettings={() => setTab('Pengaturan')}
             onCustomers={() => setTab('Pelanggan')}
+            onDebt={() => setTab('Kasbon')}
             onReports={() => setTab('Laporan')}
             onHistory={() => setTab('Riwayat')}
             onSale={openSale}
@@ -171,13 +176,22 @@ export function PosApp({ store, onLock }: PosAppProps) {
         )}
         {tab === 'Produk' && (
           <Catalog
+            revision={revision}
             store={store}
             onChanged={refresh}
             onBack={() => setTab('Beranda')}
             onCashier={() => setTab('Kasir')}
           />
         )}
-        {tab === 'Pelanggan' && <Customers store={store} onChanged={refresh} onSale={openSale} />}
+        {(tab === 'Pelanggan' || tab === 'Kasbon') && (
+          <Customers
+            key={tab}
+            store={store}
+            debtOnly={tab === 'Kasbon'}
+            onChanged={refresh}
+            onSale={openSale}
+          />
+        )}
         {tab === 'Laporan' && <Reports store={store} onSale={openSale} />}
         {tab === 'Riwayat' && <History store={store} onOpen={openSale} />}
         {tab === 'Pengaturan' && (
@@ -225,7 +239,11 @@ export function PosApp({ store, onLock }: PosAppProps) {
             ]}
           >
             <View>
-              <Icon name={tabIcons[t]} size={20} color={activeTab === t ? '#7028FF' : '#625C70'} />
+              <Icon
+                name={tabIcons[t]}
+                size={20}
+                color={activeTab === t ? colors.primary : '#625C70'}
+              />
               {t === 'Kasir' && cart.length > 0 && (
                 <View
                   style={{
@@ -253,7 +271,7 @@ export function PosApp({ store, onLock }: PosAppProps) {
                 maxWidth: '100%',
                 fontSize: 11,
                 fontWeight: activeTab === t ? '700' : '400',
-                color: activeTab === t ? '#7028FF' : '#625C70',
+                color: activeTab === t ? colors.primary : '#625C70',
               }}
             >
               {t}

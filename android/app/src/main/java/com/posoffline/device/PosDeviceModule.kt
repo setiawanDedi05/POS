@@ -47,31 +47,30 @@ class PosDeviceModule(private val context: ReactApplicationContext) : ReactConte
   private var voicePromise: Promise? = null
   private var speechRecognizer: SpeechRecognizer? = null
   private val mainHandler = Handler(Looper.getMainLooper())
-  private var captureFile: File? = null
   private var fileText: String? = null
   private var fileLimit = 2000000
 
   private val activityListener = object : BaseActivityEventListener() {
     override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
-      if (requestCode == 3105) {
-        val pending = filePromise ?: return
-        val photo = captureFile
-        filePromise = null; captureFile = null
-        if (resultCode != Activity.RESULT_OK || photo == null) { photo?.delete(); pending.resolve(null); return }
-        async(pending) {
-          try { ProductPhotos.read(context, android.net.Uri.fromFile(photo)) }
-          finally { photo.delete() }
+      if (requestCode == 3106) {
+        val pending = scanPromise ?: return
+        scanPromise = null
+        val error = data?.getStringExtra("error")
+        if (error != null) {
+          pending.reject("CAMERA", error)
+        } else if (resultCode == Activity.RESULT_OK) {
+          pending.resolve(Arguments.fromList(data?.getStringArrayListExtra("readings") ?: emptyList<String>()))
+        } else {
+          pending.resolve(null)
         }
         return
       }
-      if (requestCode == 3104) {
+      if (requestCode == 3107) {
         val pending = filePromise ?: return
         filePromise = null
         val uri = data?.data
-        if (resultCode != Activity.RESULT_OK || uri == null) { pending.resolve(null); return }
-        async(pending) {
-          ProductPhotos.read(context, uri)
-        }
+        if (resultCode != Activity.RESULT_OK || uri == null) pending.resolve(null)
+        else recognizePackaging(uri, pending)
         return
       }
       if (requestCode == 3102 || requestCode == 3103) {
@@ -254,36 +253,48 @@ class PosDeviceModule(private val context: ReactApplicationContext) : ReactConte
     }
   }
   @ReactMethod
-  fun captureProductPhoto(promise: Promise) {
+  fun scanPackaging(primary: String, promise: Promise) {
     val activity = context.currentActivity
-    if (activity == null) { promise.reject("CAMERA", "Aplikasi belum aktif."); return }
+    if (activity == null) {
+      promise.reject("CAMERA", "Aplikasi belum aktif.")
+      return
+    }
     activity.runOnUiThread {
-      if (scanPromise != null || filePromise != null || voicePromise != null) { promise.reject("CAMERA", "Operasi perangkat masih berjalan."); return@runOnUiThread }
-      if (context.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) { promise.reject("CAMERA", "Izin kamera belum diberikan."); return@runOnUiThread }
+      if (scanPromise != null || filePromise != null || voicePromise != null) {
+        promise.reject("CAMERA", "Operasi perangkat masih berjalan.")
+        return@runOnUiThread
+      }
+      if (context.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+        promise.reject("CAMERA", "Izin kamera belum diberikan.")
+        return@runOnUiThread
+      }
+      scanPromise = promise
       try {
-        val directory = File(context.cacheDir, "product-photos").apply { mkdirs() }
-        val file = File.createTempFile("capture-", ".jpg", directory)
-        captureFile = file
-        val uri = FileProvider.getUriForFile(context, context.packageName + ".receipts", file)
-        val intent = Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_OUTPUT, uri).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        intent.clipData = android.content.ClipData.newRawUri("Foto produk", uri)
-        filePromise = promise
-        activity.startActivityForResult(intent, 3105)
-      } catch (_: Exception) { filePromise = null; captureFile?.delete(); captureFile = null; promise.reject("CAMERA", "Kamera tidak dapat dibuka. Gunakan galeri atau periksa aplikasi kamera perangkat.") }
+        activity.startActivityForResult(Intent(activity, PackagingScanActivity::class.java).putExtra("primary", primary), 3106)
+      } catch (_: Exception) {
+        scanPromise = null
+        promise.reject("CAMERA", "Pemindai kemasan tidak dapat dibuka.")
+      }
+    }
+  }
+  private fun recognizePackaging(uri: android.net.Uri, promise: Promise) {
+    val recognizer = com.google.mlkit.vision.text.TextRecognition.getClient(
+      com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS,
+    )
+    try {
+      val image = com.google.mlkit.vision.common.InputImage.fromFilePath(context, uri)
+      recognizer.process(image)
+        .addOnSuccessListener { promise.resolve(PackagingPrimaryText.read(it)) }
+        .addOnFailureListener { promise.reject("OCR", "Foto belum dapat dibaca. Coba foto lain.") }
+        .addOnCompleteListener { recognizer.close() }
+    } catch (_: Exception) {
+      recognizer.close()
+      promise.reject("OCR", "Foto tidak dapat dibaca.")
     }
   }
   @ReactMethod
-  fun matchProductPhotos(photo: String, candidates: ReadableArray, promise: Promise) {
-    val photos = (0 until candidates.size()).map { candidates.getString(it) ?: "" }
-    async(promise) {
-      val result = Arguments.createArray()
-      ProductPhotos.rank(photo, photos).forEach { result.pushInt(it) }
-      result
-    }
-  }
-  @ReactMethod
-  fun pickProductPhoto(promise: Promise) {
-    openDocument(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 3104, null, 0, promise)
+  fun pickPackagingText(promise: Promise) {
+    openDocument(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 3107, null, 0, promise)
   }
   @ReactMethod
   fun pickTextFile(maxBytes: Double, promise: Promise) {

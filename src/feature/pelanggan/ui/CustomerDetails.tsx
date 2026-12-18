@@ -9,7 +9,8 @@ import { Icon } from '../../../shared/ui/Icon';
 import { MoneyLine } from '../../../shared/ui/MoneyLine';
 import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
-import { ui } from '../../../shared/ui/styles';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { paymentStatus } from '../../keuangan/domain/paymentStatus';
 import { DebtPaymentForm } from '../../keuangan/ui/DebtPaymentForm';
 import { PaymentDetails } from '../../keuangan/ui/PaymentDetails';
@@ -23,6 +24,8 @@ type CustomerDetailsProps = {
 };
 
 export function CustomerDetails({ store, id, onClose, onChanged, onSale }: CustomerDetailsProps) {
+  const { ui } = useTheme();
+
   const customer = store.customers().find((c) => c.id === id);
   const [pay, setPay] = useState(false);
   const [payment, setPayment] = useState<string>();

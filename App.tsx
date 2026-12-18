@@ -2,9 +2,11 @@ import { StatusBar } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Login } from './src/feature/autentikasi/ui/Login';
 import { DialogHost } from './src/shared/ui/AppAlert';
-import { colors } from './src/shared/ui/theme';
+import { ThemeProvider, useTheme } from './src/shared/ui/ThemeProvider';
 
-export default function App() {
+function AppContent() {
+  const { colors } = useTheme();
+
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="dark-content" />
@@ -13,5 +15,13 @@ export default function App() {
       </SafeAreaView>
       <DialogHost />
     </SafeAreaProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
   );
 }

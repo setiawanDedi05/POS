@@ -3,8 +3,12 @@ import { nominal, required } from '../../../shared/domain/money';
 import type { Product } from '../../../shared/domain/types';
 
 import { csv, parseCsv } from '../../../shared/domain/csvFormat';
+import { MAX_PRODUCT_PHOTO_LENGTH } from '../domain/productPhoto';
 
 const headers = ['kode_produk', 'nama', 'kategori', 'barcode', 'satuan', 'harga_jual'];
+const photoHeaders = [...headers, 'foto'];
+export const MAX_PRODUCT_CSV_BYTES = 32 * 1024 * 1024;
+type ImportedProduct = Omit<Product, 'id'>;
 
 export const productCsv = (products: Product[]) =>
   csv([
@@ -14,22 +18,24 @@ export const productCsv = (products: Product[]) =>
 export const templateCsv = () =>
   csv([headers, ['CONTOH-001', 'Produk contoh', 'Umum', '', 'pcs', 10000]]);
 export type ProductPreview = {
-  products: Omit<Product, 'id'>[];
+  products: ImportedProduct[];
   errors: string[];
   added: number;
   updated: number;
 };
 export function previewProducts(text: string, existing: Product[]): ProductPreview {
-  const rows = parseCsv(text);
+  const rows = parseCsv(text, MAX_PRODUCT_CSV_BYTES, MAX_PRODUCT_PHOTO_LENGTH);
   const errors: string[] = [];
-  const products: Omit<Product, 'id'>[] = [];
-  if (rows.shift()?.join(',') !== headers.join(',')) {
+  const products: ImportedProduct[] = [];
+  const columns = rows.shift()?.join(',');
+  const withPhoto = columns === photoHeaders.join(',');
+  if (!withPhoto && columns !== headers.join(',')) {
     throw new Error('Kolom CSV tidak sesuai template.');
   }
   const codes = new Set<string>();
   for (const [i, row] of rows.entries()) {
     try {
-      if (row.length !== headers.length) {
+      if (row.length !== (withPhoto ? photoHeaders.length : headers.length)) {
         throw new Error('Jumlah kolom tidak sesuai.');
       }
       const [code, name, category, barcode, unit, price] = row;

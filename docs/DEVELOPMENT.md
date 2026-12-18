@@ -43,3 +43,12 @@ Jika commit ditolak setelah perbaikan otomatis, lihat staged diff sebelum mencob
 Formatter dan ESLint menjaga bentuk kode; pemilihan nama, batas komponen, kebenaran aturan bisnis, serta aksesibilitas tetap memerlukan review. Typecheck tidak membuktikan checkout, backup, printer, atau UI perangkat bekerja. Android/Kotlin mengikuti style native yang ada; tooling JS ini tidak mengklaim memformat atau memvalidasi build Kotlin.
 
 Validasi hook dilakukan pada repository Git sementara: autoformat, penolakan syntax/type error, perlindungan partial staging, serta penolakan type error pada staging meskipun working tree memiliki perbaikannya. Tidak membuat commit atau mengubah staging pada repository POS.
+
+
+## Tema dinamis
+
+Ambil token lewat `useTheme()` dari `src/shared/ui/ThemeProvider.tsx`. `ui` juga dibuat dari tema aktif. Style besar memakai hook style berbasis `useMemo`, bukan StyleSheet warna yang dibekukan saat modul dimuat. Default statis di `theme.ts` hanya untuk membangun tema awal dan konstanta netral.
+
+Setting yang disimpan hanya `primaryColor`. `primaryInk` merupakan shade lebih gelap; `lavender` dan `primaryMuted` diturunkan dari warna yang sama. Kontras minimum 4.5:1 terhadap tulisan putih mengikuti [WCAG G18](https://www.w3.org/WAI/WCAG21/Techniques/general/G18). Warna terlalu terang ditolak oleh form. Warna semantik dan tinta cetak tidak berubah.
+
+Provider tidak memakai key berdasarkan warna, sehingga pergantian tema memperbarui consumer tanpa me-remount shell. Tema dimuat saat database siap sebelum login ditampilkan dan disesuaikan kembali setelah restore. Backup lama tanpa setting memakai ungu default.

@@ -12,8 +12,8 @@ import { OptionField } from '../../../shared/ui/OptionField';
 import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
 import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { searchCustomProducts } from '../../produk/domain/productSearch';
 import { customItem } from '../domain/cart';
 import { type CustomPrefill } from './VoiceOrderSheet';
@@ -33,6 +33,8 @@ export function CustomProductForm({
   onUse,
   onClose,
 }: CustomProductFormProps) {
+  const { ui, colors } = useTheme();
+
   const [name, setName] = useState(initial?.name ?? '');
   const [price, setPrice] = useState('');
   const [qty, setQty] = useState(initial?.qty ?? '1');

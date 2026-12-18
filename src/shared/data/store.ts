@@ -1,5 +1,9 @@
 import { RETAIL_CATEGORIES } from '../../feature/produk/domain/categories';
 import { productCodeBase, uniqueProductCode } from '../../feature/produk/domain/productCode';
+import {
+  MAX_PRODUCT_PHOTO_LENGTH,
+  validateProductPhoto,
+} from '../../feature/produk/domain/productPhoto';
 import { productConflict } from '../../feature/produk/domain/productValidation';
 import { RETAIL_UNITS } from '../../feature/produk/domain/units';
 import { localDay, money, quantity, required } from '../domain/money';
@@ -56,7 +60,10 @@ export class Store {
           this.db.execSync(UNIT_SCHEMA);
           this.seedUnits();
         }
-        this.db.execSync('PRAGMA user_version=4');
+        if (version < 5) {
+          this.db.runSync('DELETE FROM settings WHERE key LIKE ?', 'productPhoto:%');
+        }
+        this.db.execSync('PRAGMA user_version=5');
       });
     }
   }
@@ -67,6 +74,9 @@ export class Store {
     );
   }
   setSetting(key: string, value: string) {
+    if (key.startsWith('productPhoto:')) {
+      throw new Error('Penyimpanan foto produk sudah tidak digunakan.');
+    }
     this.db.runSync(
       'INSERT INTO settings(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
       key,
@@ -110,13 +120,15 @@ export class Store {
       codes.map((p) => p.code),
     );
   }
-  products(search = '', includeInactive = false) {
+  products(search = '', includeInactive = false, options: { includeCategory?: boolean } = {}) {
     return this.db.getAllSync<Product>(
-      'SELECT * FROM products WHERE (active=1 OR ?=1) AND (name LIKE ? OR code LIKE ? OR barcode=?) ORDER BY name,id',
+      'SELECT * FROM products WHERE (active=1 OR ?=1) AND (name LIKE ? OR code LIKE ? OR barcode=? OR (?=1 AND category LIKE ?)) ORDER BY name,id',
       includeInactive ? 1 : 0,
       `%${search}%`,
       `%${search}%`,
       search,
+      options.includeCategory ? 1 : 0,
+      `%${search}%`,
     );
   }
   productsForBarcode(value: string) {
@@ -126,14 +138,7 @@ export class Store {
       value,
     );
   }
-  saveProduct(input: Omit<Product, 'id'> & { id?: string }, photo?: string) {
-    if (
-      photo !== undefined &&
-      photo !== '' &&
-      (!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(photo) || photo.length > 133359)
-    ) {
-      throw new Error('Foto produk tidak valid atau terlalu besar.');
-    }
+  saveProduct(input: Omit<Product, 'id'> & { id?: string }) {
     const product = {
       ...input,
       id: input.id || this.id(),
@@ -176,13 +181,6 @@ export class Store {
         product.price,
         product.active,
       );
-      if (photo !== undefined) {
-        if (photo) {
-          this.setSetting(`productPhoto:${product.id}`, photo);
-        } else {
-          this.db.runSync('DELETE FROM settings WHERE key=?', `productPhoto:${product.id}`);
-        }
-      }
     });
     return product.id;
   }
@@ -202,7 +200,6 @@ export class Store {
         this.db.runSync('UPDATE products SET active=0 WHERE id=?', id);
       } else {
         this.db.runSync('DELETE FROM products WHERE id=?', id);
-        this.db.runSync('DELETE FROM settings WHERE key=?', `productPhoto:${id}`);
       }
     });
   }
@@ -687,7 +684,7 @@ export function validateSnapshot(value: unknown): Snapshot {
   const source = value as Snapshot;
   if (
     source.format !== 'POS-DATA' ||
-    ![1, 2, 3, SCHEMA_VERSION].includes(source.version) ||
+    ![1, 2, 3, 4, SCHEMA_VERSION].includes(source.version) ||
     !source.tables ||
     typeof source.createdAt !== 'string' ||
     source.createdAt.length > 64 ||
@@ -759,9 +756,19 @@ export function validateSnapshot(value: unknown): Snapshot {
           if (typeof v !== 'string') {
             throw new Error('Teks backup tidak valid.');
           }
+          const isProductPhoto =
+            table === 'settings' &&
+            column === 'value' &&
+            typeof row.key === 'string' &&
+            row.key.startsWith('productPhoto:');
+          if (isProductPhoto) {
+            validateProductPhoto(v);
+          }
           const max =
             column === 'value'
-              ? 2000
+              ? isProductPhoto
+                ? MAX_PRODUCT_PHOTO_LENGTH
+                : 2000
               : column === 'note' || column.endsWith('reason')
                 ? 500
                 : column === 'barcode'
@@ -796,5 +803,8 @@ export function validateSnapshot(value: unknown): Snapshot {
       }
     }
   }
+  data.tables.settings = data.tables.settings.filter(
+    (row) => typeof row.key !== 'string' || !row.key.startsWith('productPhoto:'),
+  );
   return data;
 }

@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { BackHandler, Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { useFloatingActionsStyles } from './FloatingActions.styles';
 import { Icon, type IconName } from './Icon';
-import { ui } from './styles';
+import { useTheme } from './ThemeProvider';
 
 export type FloatingAction = {
   title: string;
@@ -30,6 +31,10 @@ export function FloatingActions({
   icon = 'plus',
   bottom = 24,
 }: FloatingActionsProps) {
+  const { ui, colors } = useTheme();
+
+  const styles = useFloatingActionsStyles();
+
   useEffect(() => {
     if (!open) {
       return;
@@ -73,7 +78,7 @@ export function FloatingActions({
                 action.disabled && ui.disabled,
               ]}
             >
-              <Icon name={action.icon} size={25} color="#7500ED" />
+              <Icon name={action.icon} size={25} color={colors.primary} />
             </Pressable>
           ))}
         <Pressable
@@ -92,32 +97,3 @@ export function FloatingActions({
     </>
   );
 }
-const styles = StyleSheet.create({
-  main: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: '#7500ED',
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 6,
-    shadowColor: '#6111C7',
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 5 },
-  },
-  action: {
-    position: 'absolute',
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 4,
-    shadowColor: '#6111C7',
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 5 },
-  },
-});

@@ -6,13 +6,16 @@ import { Card } from '../../../shared/ui/Card';
 import { MoneyLine } from '../../../shared/ui/MoneyLine';
 import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
-import { ui } from '../../../shared/ui/styles';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { paymentStatus } from '../domain/paymentStatus';
 import { CancellationForm } from './CancellationForm';
 
 type PaymentDetailsProps = { store: Store; id: string; onChanged: () => void; onClose: () => void };
 
 export function PaymentDetails({ store, id, onChanged, onClose }: PaymentDetailsProps) {
+  const { ui } = useTheme();
+
   const payment = store.payment(id);
   const allocations = store.allocationsForPayment(id);
   const [cancel, setCancel] = useState(false);

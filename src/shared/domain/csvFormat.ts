@@ -8,9 +8,11 @@ function safeCell(value: unknown) {
 export function csv(rows: unknown[][]) {
   return '\uFEFF' + rows.map((row) => row.map(safeCell).join(',')).join('\r\n');
 }
-export function parseCsv(source: string): string[][] {
-  if (source.length > 2_000_000) {
-    throw new Error('CSV maksimal 2 MB.');
+export function parseCsv(source: string, maxLength = 2_000_000, maxCellLength = 2000): string[][] {
+  if (source.length > maxLength) {
+    throw new Error(
+      maxLength === 2_000_000 ? 'CSV maksimal 2 MB.' : 'CSV melebihi batas ukuran import.',
+    );
   }
   const text = source.replace(/^\uFEFF/, '');
   const rows: string[][] = [];
@@ -54,7 +56,7 @@ export function parseCsv(source: string): string[][] {
       }
       cell += c;
     }
-    if (rows.length > 10_000 || cell.length > 2000) {
+    if (rows.length > 10_000 || cell.length > maxCellLength) {
       throw new Error('CSV terlalu besar.');
     }
   }

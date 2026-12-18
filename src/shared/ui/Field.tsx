@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { Text, TextInput, View, type TextInputProps } from 'react-native';
 import { Icon, type IconName } from './Icon';
-import { ui } from './styles';
-import { colors } from './theme';
+import { useTheme } from './ThemeProvider';
 
 export function Field({
   label,
   icon,
   ...props
 }: TextInputProps & { label: string; icon?: IconName }) {
+  const { ui, colors } = useTheme();
+
   const [focused, setFocused] = useState(false);
   const glyph = icon ?? (label.startsWith('Cari') ? 'search' : undefined);
   return (

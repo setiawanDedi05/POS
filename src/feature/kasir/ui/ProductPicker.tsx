@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, Pressable, SectionList, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, SectionList, Text, View, useWindowDimensions } from 'react-native';
 import type { Store } from '../../../shared/data/store';
 import { rupiah } from '../../../shared/domain/money';
 import type { Product } from '../../../shared/domain/types';
@@ -7,17 +7,19 @@ import { Empty } from '../../../shared/ui/Empty';
 import { Field } from '../../../shared/ui/Field';
 import { Icon } from '../../../shared/ui/Icon';
 import { Sheet } from '../../../shared/ui/Sheet';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { groupProducts } from '../../produk/domain/productGroups';
 
 type ProductPickerProps = { store: Store; onChoose: (p: Product) => void; onClose: () => void };
 
 export function ProductPicker({ store, onChoose, onClose }: ProductPickerProps) {
+  const { colors, ui } = useTheme();
+
   const [search, setSearch] = useState('');
   const [listHeight, setListHeight] = useState(120);
   const { height } = useWindowDimensions();
-  const sections = groupProducts(store.products(search));
+  const sections = groupProducts(store.products(search.trim(), false, { includeCategory: true }));
   const sheetHeight = Math.min(height * 0.8, Math.max(280, listHeight + 200));
   return (
     <Sheet title="Pilih produk" onClose={onClose} bottomHeight={sheetHeight}>
@@ -33,7 +35,7 @@ export function ProductPicker({ store, onChoose, onClose }: ProductPickerProps) 
           label="Cari produk"
           value={search}
           onChangeText={setSearch}
-          placeholder="Nama, kode, atau barcode"
+          placeholder="Nama, kategori, kode, atau barcode"
         />
       </View>
       <SectionList
@@ -58,7 +60,6 @@ export function ProductPicker({ store, onChoose, onClose }: ProductPickerProps) 
           </View>
         )}
         renderItem={({ item: p }) => {
-          const photo = store.setting(`productPhoto:${p.id}`);
           return (
             <View
               style={{
@@ -83,16 +84,7 @@ export function ProductPicker({ store, onChoose, onClose }: ProductPickerProps) 
                   overflow: 'hidden',
                 }}
               >
-                {photo ? (
-                  <Image
-                    source={{ uri: photo }}
-                    accessibilityLabel={`Foto ${p.name}`}
-                    resizeMode="contain"
-                    style={{ width: '100%', height: '100%' }}
-                  />
-                ) : (
-                  <Icon name="package" size={26} />
-                )}
+                <Icon name="package" size={26} />
               </View>
               <View style={[ui.fill, { gap: 3 }]}>
                 <Text numberOfLines={2} style={ui.productName}>
