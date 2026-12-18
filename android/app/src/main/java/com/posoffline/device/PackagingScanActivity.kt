@@ -30,18 +30,16 @@ import java.util.concurrent.Executors
 class PackagingScanActivity : ComponentActivity() {
   companion object {
     private const val FRAME_INTERVAL_MS = 400L
-    private const val STABLE_FRAMES_REQUIRED = 3
-    private const val MAX_SIMILARITY_DISTANCE = 0.4
     // Keep photo payload out of Intent extras and release it after the scan result.
     @Volatile var photos: List<String>? = null
   }
 
   private val executor = Executors.newSingleThreadExecutor()
   private var provider: ProcessCameraProvider? = null
-  private var candidates = emptyList<ProductPhotos.Candidate>()
+  private var candidates = emptyList<EmbeddingSearch.Candidate>()
+  private var matcher: ProductPhotoMatcher? = null
+  @Volatile private var stopped = false
   private var lastFrame = 0L
-  private var bestIndex = -1
-  private var stableFrames = 0
   private lateinit var status: TextView
   private lateinit var choose: Button
   private var matches = intArrayOf()
@@ -53,7 +51,7 @@ class PackagingScanActivity : ComponentActivity() {
   }
 
   private fun complete(indices: IntArray) {
-    if (isFinishing || isDestroyed || indices.isEmpty()) return
+    if (isFinishing || isDestroyed) return
     setResult(Activity.RESULT_OK, Intent().putExtra("indices", indices))
     finish()
   }
@@ -89,7 +87,7 @@ class PackagingScanActivity : ComponentActivity() {
     }
     controls.addView(status, LinearLayout.LayoutParams(-1, -2))
     controls.addView(TextView(this).apply {
-      text = "Penuhi bagian tengah dengan satu kemasan. Hasil tetap perlu dipilih."
+      text = "Tampilkan satu kemasan secara utuh dan jelas. Hasil tetap perlu dipilih."
       textSize = 13f
       gravity = Gravity.CENTER
       setTextColor(0xFFE0DDE7.toInt())
@@ -119,12 +117,18 @@ class PackagingScanActivity : ComponentActivity() {
     }
     setContentView(root)
     executor.execute {
-      candidates = ProductPhotos.prepare(source)
-      runOnUiThread {
-        if (!isFinishing && !isDestroyed) {
-          if (candidates.isEmpty()) fail("Foto katalog tidak dapat dibaca. Pilih ulang foto produk.")
-          else status.text = "Arahkan kemasan ke tengah kamera"
+      try {
+        val preparedMatcher = ProductPhotoMatcher(this)
+        matcher = preparedMatcher
+        candidates = preparedMatcher.prepare(source) { stopped }
+        runOnUiThread {
+          if (!isFinishing && !isDestroyed) {
+            if (candidates.isEmpty()) fail("Foto katalog tidak dapat dibaca. Pilih ulang foto produk.")
+            else status.text = "Arahkan kemasan ke tengah kamera"
+          }
         }
+      } catch (_: Exception) {
+        runOnUiThread { fail("Pemindai kemasan tidak dapat disiapkan. Gunakan pencarian manual.") }
       }
     }
     val future = ProcessCameraProvider.getInstance(this)
@@ -157,31 +161,18 @@ class PackagingScanActivity : ComponentActivity() {
         val matrix = Matrix().apply { postRotate(proxy.imageInfo.rotationDegrees.toFloat()) }
         val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
         try {
-          val side = (minOf(rotated.width, rotated.height) * 0.7).toInt().coerceAtLeast(1)
-          val crop = Bitmap.createBitmap(rotated, (rotated.width - side) / 2, (rotated.height - side) / 2, side, side)
-          try {
-            val ranking = ProductPhotos.rankFeatures(ProductPhotos.features(crop), candidates)
-            val best = ranking.firstOrNull() ?: return
-            // This is a similarity gate, not a calibrated identity/confidence score.
-            if (best.distance <= MAX_SIMILARITY_DISTANCE) {
-              stableFrames = if (bestIndex == best.index) stableFrames + 1 else 1
-              bestIndex = best.index
-            } else {
-              stableFrames = 0
-              bestIndex = -1
+          val activeMatcher = matcher ?: return
+          // Match the whole image, as gallery matching does; a center crop can cut off packaging.
+          val ranking = EmbeddingSearch.rank(activeMatcher.features(rotated), candidates)
+          val recognized = EmbeddingSearch.recognized(ranking)
+          val indices = ranking.map { it.index }.toIntArray()
+          runOnUiThread {
+            if (!isFinishing && !isDestroyed) {
+              matches = indices
+              choose.isEnabled = true
+              status.text = "Belum ada kemasan yang cocok. Tampilkan produk utuh dan sesuaikan cahaya."
+              if (recognized) complete(indices)
             }
-            val indices = ranking.map { it.index }.toIntArray()
-            val stable = stableFrames >= STABLE_FRAMES_REQUIRED
-            runOnUiThread {
-              if (!isFinishing && !isDestroyed) {
-                matches = indices
-                choose.isEnabled = true
-                status.text = if (stableFrames > 0) "Tahan kemasan sebentar…" else "Dekatkan kemasan dan sesuaikan cahaya"
-                if (stable) complete(indices)
-              }
-            }
-          } finally {
-            if (crop !== rotated) crop.recycle()
           }
         } finally {
           if (rotated !== bitmap) rotated.recycle()
@@ -197,8 +188,14 @@ class PackagingScanActivity : ComponentActivity() {
   }
 
   override fun onDestroy() {
+    stopped = true
     provider?.unbindAll()
-    executor.shutdownNow()
+    executor.execute {
+      matcher?.close()
+      matcher = null
+      candidates = emptyList()
+    }
+    executor.shutdown()
     super.onDestroy()
   }
 }

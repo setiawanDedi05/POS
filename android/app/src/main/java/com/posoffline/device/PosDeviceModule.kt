@@ -328,7 +328,9 @@ class PosDeviceModule(private val context: ReactApplicationContext) : ReactConte
     val photos = (0 until candidates.size()).map { candidates.getString(it) ?: "" }
     async(promise) {
       val result = Arguments.createArray()
-      ProductPhotos.rank(photo, photos).forEach { result.pushInt(it) }
+      ProductPhotoMatcher(context).use { matcher ->
+        matcher.rank(photo, photos).forEach { result.pushInt(it) }
+      }
       result
     }
   }

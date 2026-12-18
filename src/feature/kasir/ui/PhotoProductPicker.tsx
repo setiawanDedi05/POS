@@ -130,13 +130,14 @@ export function PhotoProductPicker({
   return (
     <Sheet title="Scan kemasan" onClose={onClose} busy={busy}>
       <Page>
-        <Card tone="lavender">
-          <Text style={ui.heading}>Arahkan satu kemasan ke kamera</Text>
-          <Text style={ui.muted}>
-            Kamera memindai otomatis. Tahan kemasan di tengah sampai kandidat muncul, lalu periksa
-            produk sebelum memilih.
-          </Text>
-        </Card>
+        {!searched && (
+          <Card tone="lavender">
+            <Text style={ui.heading}>Arahkan satu kemasan ke kamera</Text>
+            <Text style={ui.muted}>
+              Kamera menutup otomatis saat kemasan terbaca, lalu periksa produk sebelum memilih.
+            </Text>
+          </Card>
+        )}
         {photo && (
           <Image
             accessibilityLabel="Foto kemasan yang dicari"
@@ -145,42 +146,12 @@ export function PhotoProductPicker({
             style={{ height: 180, borderRadius: 16, backgroundColor: colors.paper }}
           />
         )}
-        {catalog.length > 0 ? (
-          <>
-            <Button
-              icon="camera"
-              title={busy ? 'Memindai kemasan…' : searched ? 'Scan ulang' : 'Buka pemindai'}
-              disabled={busy}
-              onPress={() => {
-                void search('camera');
-              }}
-            />
-            <Button
-              title="Pilih foto dari galeri"
-              variant="secondary"
-              disabled={busy}
-              onPress={() => {
-                void search('gallery');
-              }}
-            />
-          </>
-        ) : (
-          <Card>
-            <Text style={ui.heading}>Belum ada foto produk</Text>
-            <Text style={ui.muted}>
-              Tambahkan foto pada menu tambah atau edit produk sebelum mencari melalui kemasan.
-            </Text>
-          </Card>
-        )}
         {searched && (
           <>
             <Text style={ui.heading}>
               {results.length ? 'Kandidat paling mirip' : 'Belum ada kandidat'}
             </Text>
-            <Text style={ui.muted}>
-              Ini urutan kemiripan warna dan susunan gambar, bukan kepastian identitas produk.
-              Periksa nama, varian, ukuran, dan harga sebelum memilih.
-            </Text>
+            <Text style={ui.muted}>Periksa nama, varian, ukuran, dan harga sebelum memilih.</Text>
           </>
         )}
         {results.map((product) => (
@@ -211,6 +182,34 @@ export function PhotoProductPicker({
             </View>
           </Pressable>
         ))}
+        {catalog.length > 0 ? (
+          <>
+            <Button
+              icon="camera"
+              loading={busy}
+              title={busy ? 'Memindai kemasan…' : searched ? 'Scan ulang' : 'Buka pemindai'}
+              disabled={busy}
+              onPress={() => {
+                void search('camera');
+              }}
+            />
+            <Button
+              title="Pilih foto dari galeri"
+              variant="secondary"
+              disabled={busy}
+              onPress={() => {
+                void search('gallery');
+              }}
+            />
+          </>
+        ) : (
+          <Card>
+            <Text style={ui.heading}>Belum ada foto produk</Text>
+            <Text style={ui.muted}>
+              Tambahkan foto pada menu tambah atau edit produk sebelum mencari melalui kemasan.
+            </Text>
+          </Card>
+        )}
         <Button
           title="Cari produk secara manual"
           variant="secondary"

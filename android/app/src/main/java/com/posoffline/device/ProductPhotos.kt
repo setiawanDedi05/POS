@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Color
 import java.util.Base64
 
 object ProductPhotos {
@@ -45,11 +44,7 @@ object ProductPhotos {
     } finally { bitmap.recycle() }
   }
 
-  data class Candidate(val index: Int, val features: DoubleArray)
-  data class Match(val index: Int, val distance: Double)
-
-  // Candidate ranking only: colors and layout cannot establish product identity.
-  private fun features(photo: String): DoubleArray {
+  fun decode(photo: String): Bitmap {
     require(photo.startsWith("data:image/jpeg;base64,") && photo.length <= 133359) {
       "Foto produk tidak valid."
     }
@@ -61,59 +56,6 @@ object ProductPhotos {
     }
     val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
       ?: error("Foto tidak dapat dibaca.")
-    try {
-      return features(bitmap)
-    } finally {
-      bitmap.recycle()
-    }
-  }
-
-  fun features(bitmap: Bitmap): DoubleArray {
-    val small = Bitmap.createScaledBitmap(bitmap, 32, 32, true)
-    try {
-      val result = DoubleArray(112)
-      for (y in 0 until 32) {
-        for (x in 0 until 32) {
-          val pixel = small.getPixel(x, y)
-          val red = Color.red(pixel)
-          val green = Color.green(pixel)
-          val blue = Color.blue(pixel)
-          result[(red / 64) * 16 + (green / 64) * 4 + blue / 64] += 1.0 / 1024
-          val cell = (y / 8) * 4 + x / 8
-          result[64 + cell * 3] += red / (255.0 * 64)
-          result[65 + cell * 3] += green / (255.0 * 64)
-          result[66 + cell * 3] += blue / (255.0 * 64)
-        }
-      }
-      return result
-    } finally {
-      if (small !== bitmap) small.recycle()
-    }
-  }
-
-  fun prepare(photos: List<String>): List<Candidate> {
-    val candidates = mutableListOf<Candidate>()
-    for ((index, photo) in photos.withIndex()) {
-      if (Thread.currentThread().isInterrupted) break
-      runCatching { Candidate(index, features(photo)) }.getOrNull()?.let(candidates::add)
-    }
-    return candidates
-  }
-
-  fun rankFeatures(target: DoubleArray, candidates: List<Candidate>): List<Match> {
-    return candidates.map { candidate ->
-      var distance = 0.0
-      for (index in 0 until 64) {
-        distance += kotlin.math.abs(target[index] - candidate.features[index]) * 0.7
-      }
-      for (index in 64 until 112) {
-        distance += kotlin.math.abs(target[index] - candidate.features[index]) * (0.3 / 24)
-      }
-      Match(candidate.index, distance)
-    }.sortedWith(compareBy<Match> { it.distance }.thenBy { it.index }).take(5)
-  }
-
-  fun rank(query: String, photos: List<String>): List<Int> {
-    return rankFeatures(features(query), prepare(photos)).map { it.index }
+    return bitmap
   }
 }
