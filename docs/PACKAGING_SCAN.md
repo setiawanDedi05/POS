@@ -1,74 +1,111 @@
-# Pencocokan kemasan offline
+# Scan tulisan utama kemasan
 
-Kamera dan galeri memakai MediaPipe Image Embedder dengan MobileNet V3 Small.
-Foto katalog berasal dari SQLite; gambar dan embedding tidak dikirim ke server.
-Model disertakan di APK, tanpa unduhan model saat aplikasi digunakan.
+Kamera CameraX dan galeri memakai ML Kit Text Recognition Latin
+`com.google.mlkit:text-recognition:16.0.1`. Model berada di APK dan tidak perlu
+unduhan saat digunakan. Runtime MediaPipe serta model pencocokan MobileNet lama
+dihapus. Model milik pemindai barcode tetap dipertahankan. Foto katalog tidak lagi disimpan.
 
-## Model dan dependency
+Referensi: https://developers.google.com/ml-kit/vision/text-recognition/v2/android
 
-- Runtime Android: `com.google.mediapipe:tasks-vision:0.10.35`, dikunci di Gradle.
-  Manifest library memakai minSdk 24, sehingga tetap mendukung minSdk 26 aplikasi.
-- Model: `android/app/src/main/assets/mobilenet_v3_small.tflite`.
-- Sumber versi 1: https://storage.googleapis.com/mediapipe-models/image_embedder/mobilenet_v3_small/float32/1/mobilenet_v3_small.tflite
-- SHA-256: `bbbb4c51a55a53905af1daec995ca1aae355046f8839bb8c9f5ce9271394bc40`.
-- Lisensi model: Apache 2.0, disertakan di assets sebagai `mobilenet_v3_small.LICENSE.txt`.
-- Dokumentasi: https://developers.google.com/edge/mediapipe/solutions/vision/image_embedder
-- Model card: https://huggingface.co/litert-community/MediaPipe-ImageEmbedder-MobileNet-V3-Small
+## Alur
 
-## Perilaku
+1. Arahkan bagian depan satu kemasan ke kamera.
+2. Kamera memproses maksimal satu frame sekaligus setiap minimal 500 ms.
+3. OCR memilih maksimal lima baris terbesar yang tingginya minimal setengah baris
+   terbesar pada frame. Urutan baca dipertahankan. Teks kecil seperti komposisi
+   dan peringatan diabaikan bila di bawah ambang ini. Ukuran tulisan merupakan
+   heuristik visual, bukan jaminan bahwa baris tersebut adalah merek.
+4. Kamera mengumpulkan semua bacaan utama yang tidak kosong selama sekitar tiga
+   detik sejak siap, lalu menutup otomatis tanpa syarat stabil. Maksimal 12 bacaan
+   berukuran 2.000 karakter disimpan sementara di memori. Bacaan pertama tidak
+   ditimpa bacaan berikutnya. Sesi dibersihkan saat kembali dari background.
+5. Setiap bacaan dicocokkan ke katalog aktif secara terpisah. Kandidat digabung
+   menurut ID produk; kemunculan di lebih banyak bacaan mendapat urutan lebih tinggi,
+   kemudian posisi terbaik kandidat pada satu bacaan. Skor seri mempertahankan
+   urutan kemunculan. Maksimal lima kandidat ditampilkan. Ini heuristik, bukan
+   confidence OCR. Bacaan berbeda tidak digabung menjadi teks yang mencampur varian.
+6. Kasir memeriksa nama, varian, ukuran, dan harga sebelum memilih. Tidak ada
+   penambahan otomatis. Galeri tetap menghasilkan satu bacaan dengan aturan yang sama.
+   Jika semua bacaan kosong atau tidak cocok, hasil menyediakan scan ulang/manual.
 
-Embedding foto katalog dicache di memori berdasarkan SHA-256 isi foto, maksimum
-1.024 foto. Foto yang diubah otomatis memakai kunci baru; cache hilang saat proses
-aplikasi berhenti. Tidak ada perubahan skema atau isi database.
+Preview berisi status singkat, panel OCR mentah yang dapat digulir, dan tombol
+Batal. Panel menampilkan hasil OCR lengkap sebelum pemilihan baris utama, maksimal
+10.000 karakter. Tidak ada tombol Cari produk atau teks OCR pada daftar kandidat. Frame tidak disimpan
+atau dikirim ke server. Perubahan kamera memerlukan pembaruan APK native.
 
-Hanya kandidat dengan cosine similarity minimal 0,75 yang ditampilkan. Kandidat
-diurutkan menurut cosine similarity, maksimum lima, dengan indeks katalog
-sebagai penentu urutan ketika skor sama. Foto katalog rusak dilewati tanpa menggeser
-pemetaan indeks produk. Kegagalan inisialisasi model/inference menjadi error,
-tanpa diam-diam beralih ke pencocokan warna lama.
+## Pencocokan kandidat
 
-Kamera memproses seluruh frame yang sudah dikoreksi rotasinya setiap minimal 400 ms,
-seperti galeri yang membandingkan foto utuh. Kamera tidak lagi memotong kotak tengah
-70% yang dapat membuang bagian kemasan. Saat skor kandidat
-teratas mencapai 0,75, kamera langsung menutup dan menampilkan kandidat. Angka ini
-heuristik awal, bukan persentase kepastian identitas produk. Tombol Lihat kandidat
-tetap dapat membuka hasil setelah frame pertama diproses, termasuk hasil kosong
-jika belum ada kandidat yang lolos ambang. Galeri memakai penyaring yang sama.
-Tidak ada penambahan produk otomatis.
+Nama dinormalisasi menurut kapital, tanda baca, diakritik, dan pemisahan angka/satuan.
+Kata umum berbobot lebih rendah daripada kata pembeda menurut frekuensi katalog.
+Kata identitas pertama nama katalog wajib terbaca, dengan kecocokan berbobot minimal
+30%. Katalog diasumsikan menaruh identitas/merek di awal. Varian yang bertentangan
+dalam keluarga identitas sama disaring. Ukuran eksplisit yang bertentangan juga
+disaring; 1,5 liter setara 1500 ml. Angka batang membedakan isi 12 dan 16. Angka akhir
+nama katalog tanpa satuan dipakai sebagai pembeda isi/model.
 
-Kasir wajib memeriksa nama, varian, ukuran, dan harga sebelum memilih. Model umum
-ini belum dilatih khusus untuk katalog toko; varian kemasan sangat mirip tetap
-dapat tertukar. Barcode dan pencarian manual tetap tersedia.
+Jika tulisan utama hanya Sampoerna Mild tanpa jumlah atau varian, beberapa kandidat
+masih wajar. Ukuran kecil bisa terbuang oleh pemilihan baris. Jika identitas pertama
+tidak terbaca, kandidat dapat kosong. Tidak ada koreksi typo otomatis atau klaim
+akurasi kamera. Barcode dan pencarian manual tetap tersedia.
 
-## Penerimaan manual pada perangkat
+Schema 5 menghapus setting foto katalog lama. Produk, transaksi, dan PIN tetap
+dipertahankan. Perbarui APK tanpa uninstall. Tidak ada perubahan finansial dari pemindaian.
 
-Skenario berikut harus dijalankan dengan APK baru; bukan bukti pengujian yang
-sudah dilakukan:
+## Validasi
 
-1. Foto produk yang sama melalui galeri menempatkan produk tersebut di urutan atas.
-2. Kemasan fisik diarahkan ke tengah kamera; hasil yang lolos ambang langsung
-   menutup kamera dan membuka kandidat, tanpa otomatis menambah keranjang.
-3. Bandingkan merek sama dengan varian/ukuran berbeda dan dua kemasan berwarna sama.
-4. Ulangi dengan cahaya, jarak, sudut, serta latar berbeda. Catat salah kandidat
-   sebelum mengubah ambang; jangan menganggap skor sebagai confidence terkalibrasi.
-5. Ubah foto produk, scan ulang, lalu restore katalog lain: kandidat memakai foto
-   terkini, bukan embedding lama.
-6. Mode pesawat, batal kamera, izin ditolak, katalog tanpa foto, dan foto rusak
-   tetap memberikan hasil atau pemulihan yang dapat dipahami.
-7. Bandingkan hasil galeri dan kamera untuk kemasan yang sama dengan seluruh
-   produk terlihat. Kemasan tinggi tidak terpotong saat dibandingkan. Jika skor
-   belum lolos ambang, kamera tetap terbuka dan menampilkan pesan belum cocok;
-   Lihat kandidat dapat membuka hasil kosong untuk beralih ke pencarian manual.
+- Tes TypeScript mencakup pencocokan, satuan setara, kandidat yang bertentangan,
+  nama tanpa satuan, serta Sampoerna Mild 16 pada fixture 877 produk.
+- Tes native pemilihan baris mencakup tulisan utama vs peringatan kecil, jumlah
+  batang kecil, frame kosong/angka saja, dan batas lima baris dalam urutan baca.
+- Pengujian teks dan pemilihan baris tidak membuktikan akurasi OCR perangkat fisik.
 
-## Validasi implementasi
+## Penerimaan manual yang belum dijalankan
 
-- Typecheck, lint, dan pemeriksaan format file UI lolos.
-- Build awal integrasi embedding QA mandiri arm64 berhasil: `com.posoffline.qatest`, versi `1.2.0-qa` (76).
-- Setelah penyaring kandidat dan kamera dengan frame utuh diperbaiki, seluruh 26
-  tes native lolos, termasuk sembilan tes embedding/ranking/penyaring/checksum.
-  Kompilasi Kotlin, typecheck, dan lint lolos. Tes ini tidak menjalankan inference
-  kamera fisik; APK perlu dibuild ulang untuk memuat kedua perbaikan tersebut.
-- Pemeriksaan ZIP APK memastikan model berchecksum sesuai, model tidak dikompresi,
-  lisensi, bundle JavaScript, dan JNI MediaPipe arm64 tersedia.
-- APK belum dipasang atau diuji pada emulator/perangkat pada iterasi ini.
-  Akurasi, waktu persiapan katalog, dan respons kamera fisik belum diukur.
+- Mode pesawat sejak pertama memakai APK: kamera/galeri dapat memindai.
+- Arahkan Sampoerna Mild dari depan; kamera menutup sekitar tiga detik dan kandidat
+  muncul tanpa tombol pencarian. Bandingkan isi 12/16 serta Merah/Menthol.
+- Goyangan kecil atau bacaan berubah-ubah tidak menahan kamera tanpa batas.
+- Kemasan asing, gelap, atau frame kosong menghasilkan pemulihan scan ulang/manual.
+- Batal, kembali Android, background/foreground, izin ditolak, dan foto galeri rusak
+  tidak menyebabkan crash atau loading tertahan.
+- Data dan PIN tetap tersedia setelah pembaruan APK.
+
+Hasil validasi implementasi: format/lint/typecheck, 10 tes pencocokan teks, dan
+21 tes native lolos. APK QA offline arm64 versionCode 83 berhasil dibuat.
+APK tidak dipasang; kamera fisik belum diuji.
+
+
+## Penghapusan foto katalog
+
+Migrasi 4 ke 5 menghapus `productPhoto:*` secara atomik. Form, thumbnail foto,
+pengambilan foto katalog, cache, dan ekspor foto telah dihapus. CSV lama dengan
+kolom foto tetap dapat diimpor, tetapi fotonya diabaikan. Backup versi 1–4 tetap
+diterima; foto lama divalidasi dan dibuang sebelum penggantian data. Penulisan
+setting foto baru ditolak. OCR kamera/galeri tetap berjalan tanpa menyimpan gambar.
+
+Migrasi tidak melakukan VACUUM; halaman SQLite yang dibebaskan dapat dipakai ulang.
+Ukuran file database di disk belum tentu langsung mengecil. Backup/CSV baru tidak
+membawa payload foto. Pengurangan ukuran dan performa perangkat belum diukur.
+
+Validasi penghapusan foto: format/lint/typecheck, seluruh 103 tes aplikasi, dan
+21 tes native lolos. APK QA offline arm64 build 85 berhasil. Migrasi hanya
+diuji pada SQLite tes; APK tidak dipasang dan database/PIN perangkat tidak diakses.
+
+Panel OCR mentah ditampilkan kembali atas permintaan pengguna. Penutupan otomatis
+sekitar tiga detik dan pencocokan tulisan utama tidak berubah; teks tidak disimpan
+ke database atau log. Panel dibatasi 120 dp atau 18% tinggi layar.
+
+
+## Regresi beberapa bacaan
+
+- Bacaan pertama benar tetap menjadi kandidat saat dua bacaan berikutnya tidak cocok.
+- Bacaan 600 ml dan 1500 ml diperiksa terpisah; keduanya dapat menjadi kandidat.
+- Kandidat berulang naik urutan tanpa duplikat, sementara kandidat sekali tetap
+  dipertimbangkan. Daftar akhir tetap dibatasi lima; bacaan keliru yang berulang
+  masih bisa memengaruhi peringkat dan perlu konfirmasi kasir.
+- Tes native memastikan bacaan awal tidak tertimpa, bacaan kosong diabaikan,
+  pengulangan dipertahankan untuk peringkat, sesi baru kosong, dan payload dibatasi.
+
+Validasi beberapa bacaan: format/lint/typecheck, seluruh 106 tes aplikasi dan 24
+tes native lolos. APK QA offline arm64 build 90 berhasil dibuat. Belum dipasang
+atau diuji pada kemasan fisik.

@@ -297,18 +297,15 @@ Produk dan Kasir memakai komponen bersama `src/ui/FloatingActions.tsx`, dengan i
 Validasi floating Produk: typecheck, lint, 81 tes, dan build QA mandiri lulus. Emulator 343dp memverifikasi tiga aksi Produk, form tambah, pengelolaan CSV, layar cetak massal, kategori, penutupan Back/backdrop, serta regresi empat aksi Kasir, pemilih produk dan Custom. Emulator 390dp memverifikasi ikon utama yang berbeda dan tombol silang kedua menu. Screenshot `product-floating-*` dan `shared-floating-cashier-*` berada di folder enhancement. QA build 69 terpasang tanpa reset database/PIN. Tidak ada produk disimpan, file diexport/import, atau data dikirim ke printer selama pengujian ini; perangkat fisik/TalkBack belum diuji.
 
 
-### Foto kemasan untuk katalog dan kasir
+### Katalog tanpa foto
 
-- Tambah/edit produk menawarkan Kamera atau Galeri; satu foto per produk, diperkecil dan disimpan lokal bersama backup.
-- Scan di kasir menawarkan Barcode atau Foto kemasan. Foto produk juga terlihat pada keranjang.
-- Pencarian foto berjalan offline, memberi maksimal lima kandidat berdasarkan histogram warna dan susunan warna pada grid. Ini pencocokan visual awal, bukan model pengenal identitas produk.
-- Kasir wajib memilih kandidat; tidak menambah barang otomatis atau mengubah harga/checkout. Produk tanpa foto dan produk nonaktif tidak masuk kandidat. Pencarian manual tetap tersedia.
-- Hasil belum dikalibrasi pada kemasan nyata; sudut, latar, cahaya, dan varian mirip dapat mengubah urutan. Belum dilakukan tes, build, atau screenshot sesuai permintaan pengguna; integrasi kamera memerlukan APK baru.
-
+- Foto katalog dihapus setelah scan beralih ke OCR. Tambah/edit dan detail produk tidak memiliki alur foto. Grid tetap memakai placeholder nama; keranjang/pemilih produk memakai ikon paket.
+- Migrasi schema 5 menghapus setting `productPhoto:*` tanpa mengubah produk, nominal, transaksi, atau PIN. Scan kamera/galeri memakai gambar sementara untuk OCR, tanpa menyimpannya ke database.
+- CSV baru memakai enam kolom produk. CSV lama dengan kolom foto tetap didukung; isi foto diabaikan. Backup lama tetap divalidasi dan foto dibuang sebelum restore.
 
 ### Modal konsisten
 
-- Detail produk menampilkan foto tanpa tombol tambah/ganti foto; perubahan foto tetap di form edit produk.
+- Detail produk menampilkan identitas, harga, satuan, dan barcode tanpa foto.
 - Dialog konfirmasi, pilihan, informasi, dan kegagalan memakai komponen Dialog bersama: latar redup, kartu putih radius 24, judul jelas, teks nyaman, tombol minimum 48, aksi destruktif merah.
 - AppAlert mempertahankan callback dan pilihan dialog yang ada, dengan antrean agar pesan berikutnya tidak menimpa konfirmasi aktif.
 - Modal form memakai panel membulat, header dan tombol tutup konsisten, konten dapat digulir, serta penutupan tetap diblokir saat busy. Bottom sheet aksi produk mengikuti warna dan jarak yang sama.
@@ -326,7 +323,7 @@ Validasi floating Produk: typecheck, lint, 81 tes, dan build QA mandiri lulus. E
 ### Pemilih produk kasir
 
 - Bottom sheet menyesuaikan tinggi isi hingga maksimal 80% layar; pencarian tetap di atas daftar saat digulir.
-- Baris produk memuat foto katalog atau ikon pengganti, nama, harga/satuan, kode kecil, dan tombol tambah 48 dp. Kategori menjadi header sederhana dengan jumlah produk.
+- Baris produk memuat ikon paket, nama, harga/satuan, kode kecil, dan tombol tambah 48 dp. Kategori menjadi header sederhana dengan jumlah produk.
 - Tidak menjalankan tes, build, atau screenshot pada iterasi ini.
 
 
@@ -390,13 +387,11 @@ Aturan ini menggantikan catatan historis tentang modal form tengah dan batas 80%
 - Tombol simpan berada pada footer tetap milik Sheet, terpisah dari konten gulir. Tinggi footer ikut pengukuran panel dan batas 85%; backdrop tetap diam. Penyimpanan tetap satu transaksi database, dengan guard ketukan ganda.
 
 
-### Foto pada template produk CSV
+### Template produk CSV tanpa foto
 
-- Template/ekspor memiliki kolom foto opsional berupa data URI JPEG base64 (bukan URL jaringan atau path file), maksimum 100 KB per foto. Template mengosongkan kolom foto; ekspor menyertakan foto tersimpan.
-- Import mendukung CSV lama enam kolom dan baru tujuh kolom. Foto kosong mempertahankan foto lama; hapus foto tetap melalui form edit. Foto baru divalidasi sebelum penyimpanan dan disimpan dalam transaksi import yang sama.
-- Batas file CSV produk menjadi 32 MiB, sesuai batas adapter file. Parser CSV umum tetap memakai batas default 2 MB. Validasi backup memberi batas khusus foto tanpa melonggarkan batas teks setting biasa.
-- Regresi penyimpanan ditambahkan untuk round-trip CSV/restore foto, kompatibilitas lama, foto kosong, dan penolakan import foto tidak valid. Belum dijalankan sesuai preferensi pengguna saat ini.
-
+- Template/ekspor memakai kode, nama, kategori, barcode, satuan, dan harga. Kolom foto CSV lama diabaikan; tidak dimuat ke preview atau disimpan.
+- Import tetap atomik dengan validasi produk/barcode/harga. Batas file 32 MiB tetap dipertahankan untuk kompatibilitas CSV lama.
+- Restore backup lama memvalidasi format serta batas foto, lalu mengabaikannya. Teks setting biasa tetap dibatasi seperti sebelumnya.
 
 ### Warna aplikasi
 
@@ -408,18 +403,55 @@ Aturan ini menggantikan catatan historis tentang modal form tengah dan batas 80%
 
 ### Respons katalog setelah import besar
 
-- Dataset contoh pengguna berisi 877 produk, 18 kategori, tanpa foto. Snapshot produk/kategori dan indeks ID foto di-cache berdasarkan revisi aplikasi; membuka modal tidak mengulang query daftar. Revisi tetap diperbarui setelah mutasi dan refresh foreground.
-- Foto hanya dibaca untuk ID yang memiliki foto dan nilainya di-cache sampai revisi berubah. Grid memakai kartu memoized, callback pilih stabil, serta batch/window render lebih kecil. Form edit membaca foto secara lazy dan memoizes katalog, satuan, kategori, kode, serta konflik input.
+- Dataset contoh pengguna berisi 877 produk, 18 kategori, tanpa foto. Snapshot produk/kategori di-cache berdasarkan revisi aplikasi; membuka modal tidak mengulang query daftar. Revisi tetap diperbarui setelah mutasi dan refresh foreground.
+- Grid memakai kartu memoized, callback pilih stabil, serta batch/window render lebih kecil. Form edit memoizes katalog, satuan, kategori, kode, serta konflik input. Query dan cache foto telah dihapus.
 - Validasi database saat simpan tetap berjalan. Tidak mengimpor fixture ke database pengguna atau mengubah produk/transaksi saat investigasi. Perbaikan belum diprofil di perangkat, sehingga tidak mengklaim angka peningkatan waktu render.
 
 
-### Scan kemasan otomatis
+### Scan kemasan OCR offline
 
-- Pilihan Foto kemasan membuka kamera internal CameraX secara otomatis, tanpa tombol mengambil foto atau aplikasi kamera eksternal. Frame utuh yang dikoreksi rotasinya diproses berkala; embedding katalog disiapkan sekali di worker dan dicache di memori, bukan setiap frame. Frame kamera tidak disimpan ke galeri/file.
-- Pencocokan memakai MobileNet V3 Small melalui MediaPipe offline; model disertakan di APK. Saat cosine similarity kandidat teratas mencapai 0,75, kamera langsung menutup lalu maksimal lima kandidat ditampilkan untuk dipilih kasir. Ambang ini heuristik awal, bukan confidence/akurasi terkalibrasi. Rincian model, checksum, dan skenario penerimaan ada di `docs/PACKAGING_SCAN.md`. Lihat kandidat tersedia sebagai fallback pada preview. Tidak menambah produk otomatis.
-- Batal kamera kembali ke kasir. Pilihan galeri dan pencarian manual tetap tersedia. Foto katalog diperlukan; katalog tanpa foto menampilkan penjelasan tanpa membuka kamera.
-- Payload foto tidak dikirim lewat Intent extras; referensi sesi dilepas setelah hasil atau penghentian modul. Izin, kamera tak tersedia, foto rusak, dan penghentian activity ditangani. Fitur memerlukan APK baru. Build QA mandiri dan tes native lolos untuk integrasi embedding; akurasi kamera fisik belum diuji. Lihat `docs/PACKAGING_SCAN.md`.
+- Foto kemasan membuka kamera internal CameraX. ML Kit Text Recognition Latin 16.0.1 beserta model berada di APK; tidak membutuhkan unduhan model. MediaPipe dan MobileNet tidak digunakan lagi.
+- Kamera membaca tulisan maksimal satu frame sekaligus setiap minimal 500 ms. Kamera mengambil maksimal lima baris utama berdasarkan ukuran tulisan, lalu menutup otomatis setelah sekitar tiga detik tanpa syarat bacaan stabil; panel OCR mentah yang dapat digulir ditampilkan di scanner, tanpa tombol Cari produk. Galeri memakai OCR yang sama; foto katalog tidak disimpan.
+- Teks dicocokkan dengan nama produk aktif, maksimal lima kandidat. Kasir memeriksa nama, varian, ukuran, dan harga sebelum memilih; tidak ada penambahan otomatis. Barcode dan pencarian manual tetap tersedia.
+- Tidak ada perubahan database atau PIN. Rincian heuristik dan skenario manual ada di `docs/PACKAGING_SCAN.md`. Akurasi dan performa perangkat fisik belum diukur.
 
 ### Feedback tombol dan loading
 
-Tombol bersama memakai radius 12 dp, border aksen 1,5 dp, tinggi sentuh minimal 48 dp, dan warna tekan yang lebih tegas. Transisi tekan 90 ms dan lepas 160 ms memakai native driver, skala 0,98 serta perpindahan 1 dp; Reduce Motion mematikan transform. Tombol sekunder tetap putih dengan border aksen; aksi destruktif tetap merah. Loading mempertahankan label tombol dan mengunci aksi, dengan indikator di area ikon. Form produk menampilkan placeholder foto dan field selama persiapan, tanpa persentase atau waktu tunggu buatan.
+Tombol bersama memakai radius 12 dp, border aksen 1,5 dp, tinggi sentuh minimal 48 dp, dan warna tekan yang lebih tegas. Transisi tekan 90 ms dan lepas 160 ms memakai native driver, skala 0,98 serta perpindahan 1 dp; Reduce Motion mematikan transform. Tombol sekunder tetap putih dengan border aksen; aksi destruktif tetap merah. Loading mempertahankan label tombol dan mengunci aksi, dengan indikator di area ikon. Form produk menampilkan placeholder field selama persiapan, tanpa persentase atau waktu tunggu buatan.
+
+
+### Kartu katalog tanpa placeholder
+
+Kartu katalog hanya menampilkan nama dua baris, status nonaktif bila ada, dan harga.
+Kotak gambar/placeholder berwarna dihapus. Grid tiga kolom dan aksi ketuk tetap
+dipertahankan; tinggi minimum kartu 94 dp dengan padding 10 dp.
+
+
+### Katalog berupa daftar produk
+
+Arah daftar ringkas menggantikan grid tiga kolom dan kartu tanpa placeholder.
+Setiap baris memakai latar putih, nama maksimal dua baris di atas, kode lebih redup
+di bawah kiri, serta harga berwarna tema dan satuan di kanan. Pemisah tipis
+membatasi baris; pilihan aktif memakai tint tema. Status nonaktif tetap terlihat.
+Tinggi minimum 84 dp dengan padding vertikal 14 dp. Harga/satuan dapat membungkus
+ketika ruang atau ukuran font membutuhkan. Pencarian, tab kategori, virtualisasi,
+serta menu aksi ketuk tetap memakai alur yang sama. Tidak ada foto/placeholder.
+
+Validasi daftar produk: format, lint, typecheck, dan build APK QA offline arm64
+berhasil (build 88). Tampilan perangkat belum diuji; APK tidak dipasang.
+
+
+### Panel OCR mentah pada scanner
+
+Scanner menampilkan hasil OCR mentah dari frame terbaru dalam panel gulir terbatas
+120 dp atau 18% tinggi layar. Hasil kandidat tetap memakai tulisan utama. Kamera
+tetap menutup otomatis sekitar tiga detik. Teks tidak disimpan ke database/log.
+
+
+### Kandidat dari seluruh bacaan sesi OCR
+
+Selama tiga detik, setiap bacaan utama disimpan sementara dan dicocokkan terpisah.
+Hasil awal yang benar tidak lagi tertimpa frame selanjutnya. Kandidat digabung tanpa
+duplikat; jumlah bacaan yang mendukung dan posisi terbaik menentukan urutan. Maksimal
+lima kandidat ditampilkan. OCR mentah tetap menampilkan frame terbaru. Tidak ada
+penyimpanan teks ke database/log, perubahan durasi scan, atau penambahan otomatis.
