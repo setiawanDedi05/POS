@@ -9,9 +9,8 @@ import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
 import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
 import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
 
 type PhotoProductPickerProps = {
   store: Store;
@@ -26,6 +25,8 @@ export function PhotoProductPicker({
   onManual,
   onClose,
 }: PhotoProductPickerProps) {
+  const { ui, colors } = useTheme();
+
   const [photo, setPhoto] = useState('');
   const [results, setResults] = useState<Product[]>([]);
   const [busy, setBusy] = useState(false);

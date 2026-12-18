@@ -18,12 +18,12 @@ import { FloatingActions, type FloatingAction } from '../../../shared/ui/Floatin
 import { Icon } from '../../../shared/ui/Icon';
 import { Sheet } from '../../../shared/ui/Sheet';
 import { SwipeReveal } from '../../../shared/ui/SwipeReveal';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
 import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+
 import { findBarcodeProduct } from '../../produk/domain/barcode';
 import { addProduct, cartTotal, changeQuantity } from '../domain/cart';
-import { cashierStyles } from './Cashier.styles';
+import { useCashierStyles } from './Cashier.styles';
 import { CustomProductForm } from './CustomProductForm';
 import { PaymentForm } from './PaymentForm';
 import { PhotoProductPicker } from './PhotoProductPicker';
@@ -41,6 +41,10 @@ type CashierProps = {
 };
 
 export function Cashier({ store, cart, onCart, checkoutKey, onComplete, onChanged }: CashierProps) {
+  const { ui, colors } = useTheme();
+
+  const cashierStyles = useCashierStyles();
+
   const [picker, setPicker] = useState(false);
   const [custom, setCustom] = useState(false);
   const [customPrefill, setCustomPrefill] = useState<CustomPrefill>();
@@ -192,7 +196,7 @@ export function Cashier({ store, cart, onCart, checkoutKey, onComplete, onChange
     onCart(next);
   }
   return (
-    <View style={[ui.fill, { backgroundColor: '#FAF7FF' }]}>
+    <View style={[ui.fill, { backgroundColor: colors.background }]}>
       <FlatList
         data={cart}
         keyExtractor={(item) => item.key}
@@ -209,7 +213,7 @@ export function Cashier({ store, cart, onCart, checkoutKey, onComplete, onChange
         ListEmptyComponent={
           <View style={cashierStyles.empty}>
             <View style={cashierStyles.emptyIcon}>
-              <Icon name="cart" size={42} color="#6416C8" />
+              <Icon name="cart" size={42} color={colors.primaryInk} />
             </View>
             <Text style={cashierStyles.emptyTitle}>Keranjang masih kosong</Text>
             <Text style={cashierStyles.emptyBody}>
@@ -244,7 +248,7 @@ export function Cashier({ store, cart, onCart, checkoutKey, onComplete, onChange
                     style={{ width: 44, height: 52, borderRadius: 8 }}
                   />
                 ) : (
-                  <Icon name="package" size={30} color="#7720DE" />
+                  <Icon name="package" size={30} color={colors.primary} />
                 )}
               </Pressable>
               <View style={{ flex: 1, gap: 2 }}>
@@ -267,7 +271,7 @@ export function Cashier({ store, cart, onCart, checkoutKey, onComplete, onChange
                     onPress={() => change(item, item.qty - 1)}
                     style={[cashierStyles.quantityButton, item.qty === 1 && { opacity: 0.35 }]}
                   >
-                    <Icon name="minus" size={22} color="#7500ED" />
+                    <Icon name="minus" size={22} color={colors.primary} />
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
@@ -290,7 +294,7 @@ export function Cashier({ store, cart, onCart, checkoutKey, onComplete, onChange
                     onPress={() => change(item, item.qty + 1)}
                     style={cashierStyles.quantityButton}
                   >
-                    <Icon name="plus" size={22} color="#7500ED" />
+                    <Icon name="plus" size={22} color={colors.primary} />
                   </Pressable>
                 </View>
               </View>

@@ -1,12 +1,14 @@
 import { Text, View } from 'react-native';
 import { Icon } from '../../../shared/ui/Icon';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { categoryTone } from '../domain/productGroups';
 
 type CategoryHeaderProps = { name: string; count: number; colored?: boolean };
 
 export function CategoryHeader({ name, count, colored = false }: CategoryHeaderProps) {
+  const { colors, ui } = useTheme();
+
   const tone = colored
     ? categoryTone(name)
     : { backgroundColor: colors.background, borderColor: colors.border, color: colors.ink };

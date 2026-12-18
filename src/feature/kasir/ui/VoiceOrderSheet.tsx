@@ -10,8 +10,8 @@ import { IconButton } from '../../../shared/ui/IconButton';
 import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
 import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import {
   cancelVoiceOrder,
   listenVoiceOrder,
@@ -40,6 +40,8 @@ export function VoiceOrderSheet({
   onCustom,
   onClose,
 }: Props) {
+  const { ui, colors } = useTheme();
+
   const [text, setText] = useState(initialText);
   const [listening, setListening] = useState(false);
   const [error, setError] = useState('');

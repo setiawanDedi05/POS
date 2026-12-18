@@ -1,23 +1,31 @@
 import { useState } from 'react';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 import Device from '../../../shared/adapters/PosDevice';
 import type { Store } from '../../../shared/data/store';
-import { localDay, rupiah } from '../../../shared/domain/money';
+import { localDay } from '../../../shared/domain/money';
 import { Button } from '../../../shared/ui/Button';
-import { Card } from '../../../shared/ui/Card';
-import { Chip } from '../../../shared/ui/Chip';
+import { ConnectedTabs } from '../../../shared/ui/ConnectedTabs';
+import { DateRangePicker } from '../../../shared/ui/DateRangePicker';
 import { Empty } from '../../../shared/ui/Empty';
-import { Field } from '../../../shared/ui/Field';
-import { MoneyLine } from '../../../shared/ui/MoneyLine';
+import { Icon } from '../../../shared/ui/Icon';
 import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
+import { reportRows } from '../domain/reportRows';
 import { reportCsv, reportKinds, type Report, type ReportKind } from '../domain/reports';
 import { summaryRange, type SummaryPeriod } from '../domain/salesSummary';
+import { DailySalesChart } from './DailySalesChart';
 import { ReportChart } from './ReportChart';
+import { ReportRowCard } from './ReportRowCard';
+import { ReportSummary } from './ReportSummary';
 import { SalesDonut } from './SalesDonut';
+import { TopProductsChart } from './TopProductsChart';
+
 type ReportsProps = { store: Store; onSale: (id: string) => void };
 
 export function Reports({ store, onSale }: ReportsProps) {
+  const { ui, colors } = useTheme();
+
   const today = localDay();
   const [start, setStart] = useState(today.slice(0, 7) + '-01');
   const [end, setEnd] = useState(today);
@@ -25,7 +33,11 @@ export function Reports({ store, onSale }: ReportsProps) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [charts, setCharts] = useState(false);
+  const [datePicker, setDatePicker] = useState(false);
   const [period, setPeriod] = useState<SummaryPeriod | undefined>('month');
+  const presetRange = period ? summaryRange(period, today) : undefined;
+  const activePeriod =
+    presetRange?.start === start && presetRange?.end === end ? period : undefined;
   let report: Report | undefined;
   let error = '';
   try {
@@ -33,6 +45,18 @@ export function Reports({ store, onSale }: ReportsProps) {
   } catch (e) {
     error = (e as Error).message;
   }
+  const groups = reportKinds.map((name) => ({
+    name,
+    rows: report ? reportRows(report, name) : [],
+  }));
+  const rows = groups.find((group) => group.name === kind)?.rows ?? [];
+  const formatDate = (day: string) =>
+    new Date(`${day}T00:00:00Z`).toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
   async function save() {
     if (!report || busy) {
       return;
@@ -52,202 +76,199 @@ export function Reports({ store, onSale }: ReportsProps) {
       setBusy(false);
     }
   }
-  const rows = report
-    ? kind === 'Penjualan'
-      ? report.sales.map((s) => ({
-          id: s.id,
-          title: s.number,
-          body: `${s.local_day} · ${s.customer_name ?? 'Umum'} · ${s.cancelled_at ? 'Dibatalkan' : s.balance ? 'Kasbon' : 'Lunas'}`,
-          amount: s.total,
-          sale: s.id,
-        }))
-      : kind === 'Pembatalan'
-        ? report.cancellations.map((s) => ({
-            id: s.id,
-            title: s.number,
-            body: `${s.cancel_day} · ${s.cancel_reason}`,
-            amount: s.total,
-            sale: s.id,
-          }))
-        : kind === 'Pembayaran'
-          ? report.payments.map((p) => ({
-              id: p.id,
-              title: p.sale_id ? 'Pembayaran penjualan' : 'Pelunasan kasbon',
-              body: `${p.local_day} · ${p.method}${p.cancelled_at ? ' · Dibatalkan' : ''}`,
-              amount: p.amount,
-              sale: p.sale_id,
-            }))
-          : kind === 'Pengembalian'
-            ? report.refunds.map((r) => ({
-                id: r.id,
-                title: 'Pengembalian dana',
-                body: `${r.local_day} · ${r.method} · ${r.reason}`,
-                amount: r.amount,
-                sale: r.sale_id,
-              }))
-            : report.customers
-                .filter((c) => c.balance > 0)
-                .map((c) => ({
-                  id: c.id,
-                  title: c.name,
-                  body: `ID ${c.id}`,
-                  amount: c.balance,
-                  sale: null,
-                }))
-    : [];
   return (
-    <FlatList
-      data={rows}
-      keyExtractor={(r) => r.id}
-      contentContainerStyle={[ui.page, ui.compactList]}
-      ListHeaderComponent={
-        <View style={{ gap: 14 }}>
-          <Text style={ui.title}>Laporan</Text>
-          <View style={[ui.row, { alignItems: 'flex-start' }]}>
-            <View style={ui.fill}>
-              <Field
-                label="Dari (YYYY-MM-DD)"
-                value={start}
-                onChangeText={(value) => {
-                  setStart(value);
-                  setPeriod(undefined);
-                }}
-                maxLength={10}
-              />
-            </View>
-            <View style={ui.fill}>
-              <Field
-                label="Sampai (YYYY-MM-DD)"
-                value={end}
-                onChangeText={(value) => {
-                  setEnd(value);
-                  setPeriod(undefined);
-                }}
-                maxLength={10}
-              />
-            </View>
-          </View>
-          <View style={ui.wrap}>
-            {(
-              [
-                ['day', 'Hari ini'],
-                ['week', 'Minggu ini'],
-                ['month', 'Bulan ini'],
-              ] as const
-            ).map(([preset, title]) => {
-              const range = summaryRange(preset, today);
-              return (
-                <Chip
-                  key={preset}
-                  title={title}
-                  icon="calendar"
-                  active={period === preset && start === range.start && end === range.end}
-                  onPress={() => {
-                    setPeriod(preset);
-                    setStart(range.start);
-                    setEnd(range.end);
-                  }}
-                />
-              );
-            })}
-          </View>
-          {!!error && <Text style={ui.muted}>{error}</Text>}
-          {report && (
-            <>
-              <Card>
-                <MoneyLine label="Penjualan tercatat" value={report.gross} />
-                <MoneyLine label="Penjualan dibatalkan dalam periode" value={report.cancelled} />
-                <MoneyLine label="Uang diterima" value={report.received} />
-                <MoneyLine label="Uang dikembalikan" value={report.returned} />
-                <MoneyLine
-                  label="Penerimaan bersih"
-                  value={report.received - report.returned}
-                  strong
-                />
-                <Text style={ui.muted}>
-                  Tanggal mengikuti kejadian. Pelunasan kasbon menambah penerimaan, bukan penjualan.
-                  Pembatalan bisa berasal dari periode sebelumnya.
-                </Text>
-              </Card>
-              <Card>
-                <MoneyLine
-                  label="Sisa kasbon saat ini (semua tanggal)"
-                  value={report.debt}
-                  strong
-                />
-                <Text style={ui.muted}>
-                  Saldo terkini, bukan saldo historis pada akhir periode.
-                </Text>
-              </Card>
-            </>
-          )}
-          <Text style={ui.heading}>Jenis laporan</Text>
-          <View style={ui.wrap}>
-            {reportKinds.map((k) => (
-              <Chip
-                key={k}
-                title={k}
-                icon={
-                  k === 'Penjualan'
-                    ? 'chart'
-                    : k === 'Kasbon saat ini'
-                      ? 'users'
-                      : k === 'Pembayaran'
-                        ? 'wallet'
-                        : 'receipt'
-                }
-                active={k === kind}
-                onPress={() => setKind(k)}
-              />
-            ))}
-          </View>
-          <Button
-            title={charts ? 'Sembunyikan grafik' : 'Lihat grafik & ringkasan'}
-            variant="secondary"
-            onPress={() => setCharts(!charts)}
-          />
-          {report && charts && (
-            <>
-              <SalesDonut sales={report.sales} start={start} end={end} />
-              <ReportChart report={report} kind={kind} start={start} end={end} />
-            </>
-          )}
-          <Text style={ui.heading}>Rincian {kind.toLowerCase()}</Text>
+    <View style={ui.fill}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4, gap: 2 }}>
+        <View style={ui.between}>
+          <Text style={[ui.title, { fontSize: 22 }]}>Laporan</Text>
           <Button
             icon="download"
-            title={busy ? 'Menyimpan…' : `Export CSV ${kind}`}
+            title={busy ? 'Menyimpan…' : 'Ekspor CSV'}
             disabled={!report || busy}
+            variant="secondary"
             onPress={save}
           />
-          {!!message && (
-            <Text accessibilityLiveRegion="polite" style={ui.muted}>
-              {message}
-            </Text>
-          )}
         </View>
-      }
-      ListEmptyComponent={
-        <Empty
-          icon="chart"
-          title="Tidak ada catatan"
-          body="Pilih jenis laporan atau ubah periode tanggal."
-        />
-      }
-      renderItem={({ item }) => (
-        <Card style={ui.compactCard}>
-          <Text style={ui.heading}>{item.title}</Text>
-          <Text style={ui.muted}>{item.body}</Text>
-          <Text style={ui.price}>{rupiah(item.amount)}</Text>
-          {item.sale && (
-            <Button
-              icon="receipt"
-              title="Detail transaksi"
-              variant="secondary"
-              onPress={() => onSale(item.sale!)}
+        <Text style={{ fontSize: 12, lineHeight: 18, color: colors.muted }}>
+          {formatDate(start)} – {formatDate(end)}
+        </Text>
+      </View>
+      <View style={{ height: 52 }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: 12, alignItems: 'center', gap: 4 }}
+        >
+          {(
+            [
+              ['day', 'Hari ini'],
+              ['week', 'Minggu ini'],
+              ['month', 'Bulan ini'],
+            ] as const
+          ).map(([preset, title]) => (
+            <Pressable
+              key={preset}
+              accessibilityRole="button"
+              accessibilityState={{ selected: activePeriod === preset, disabled: busy }}
+              disabled={busy}
+              onPress={() => {
+                const range = summaryRange(preset, today);
+                setPeriod(preset);
+                setStart(range.start);
+                setEnd(range.end);
+              }}
+              style={({ pressed }) => [
+                { minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' },
+                pressed && ui.pressed,
+                busy && ui.disabled,
+              ]}
+            >
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: activePeriod === preset ? '700' : '500',
+                  color: activePeriod === preset ? colors.primary : colors.muted,
+                }}
+              >
+                {title}
+              </Text>
+            </Pressable>
+          ))}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: period === undefined, disabled: busy }}
+            disabled={busy}
+            onPress={() => setDatePicker(true)}
+            style={({ pressed }) => [
+              {
+                minHeight: 44,
+                paddingHorizontal: 10,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+              },
+              pressed && ui.pressed,
+              busy && ui.disabled,
+            ]}
+          >
+            <Icon
+              name="calendar"
+              size={16}
+              color={period === undefined ? colors.primary : colors.muted}
             />
-          )}
-        </Card>
+            <Text
+              style={{
+                fontSize: 12,
+                fontWeight: period === undefined ? '700' : '500',
+                color: period === undefined ? colors.primary : colors.muted,
+              }}
+            >
+              Rentang tanggal
+            </Text>
+          </Pressable>
+        </ScrollView>
+      </View>
+      <View pointerEvents={busy ? 'none' : 'auto'}>
+        <ConnectedTabs
+          compact
+          tabs={groups.map((group) => ({
+            id: group.name,
+            label: group.name === 'Kasbon saat ini' ? 'Kasbon' : group.name,
+            count: group.rows.length,
+            backgroundColor: group.name === kind ? colors.lavender : colors.background,
+          }))}
+          value={kind}
+          onChange={(value) => setKind(value as ReportKind)}
+        />
+      </View>
+      <View style={{ flex: 1, marginTop: -1, backgroundColor: colors.lavender }}>
+        <FlatList
+          data={rows}
+          keyExtractor={(row) => row.id}
+          contentContainerStyle={{ padding: 12, paddingBottom: 24, gap: 8 }}
+          keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={
+            <View style={{ gap: 12, paddingBottom: 4 }}>
+              {!!error && <Text style={ui.error}>{error}</Text>}
+              {report && <ReportSummary report={report} />}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: charts, disabled: !report }}
+                disabled={!report}
+                onPress={() => setCharts(!charts)}
+                style={({ pressed }) => [
+                  ui.between,
+                  {
+                    minHeight: 44,
+                    paddingHorizontal: 10,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    backgroundColor: colors.paper,
+                  },
+                  pressed && ui.pressed,
+                ]}
+              >
+                <View style={ui.row}>
+                  <Icon name="chart" size={18} />
+                  <Text style={[ui.text, { fontSize: 13, fontWeight: '600' }]}>
+                    {charts ? 'Sembunyikan grafik' : 'Grafik & ringkasan'}
+                  </Text>
+                </View>
+                <Icon name={charts ? 'minus' : 'plus'} size={17} />
+              </Pressable>
+              {report && charts && (
+                <>
+                  <DailySalesChart report={report} start={start} end={end} />
+                  <TopProductsChart report={report} />
+                  {kind !== 'Penjualan' && (
+                    <ReportChart report={report} kind={kind} start={start} end={end} />
+                  )}
+                  <SalesDonut
+                    sales={report.sales.filter((sale) => !sale.cancelled_at)}
+                    start={start}
+                    end={end}
+                  />
+                </>
+              )}
+              <View style={ui.between}>
+                <Text style={[ui.heading, { fontSize: 15 }]}>Rincian {kind.toLowerCase()}</Text>
+                <Text style={[ui.muted, { fontSize: 11 }]}>{rows.length} catatan</Text>
+              </View>
+              {kind === 'Kasbon saat ini' && (
+                <Text style={{ fontSize: 11, lineHeight: 16, color: colors.muted }}>
+                  Daftar kasbon menampilkan saldo saat ini dari semua tanggal.
+                </Text>
+              )}
+              {!!message && (
+                <Text accessibilityLiveRegion="polite" style={ui.muted}>
+                  {message}
+                </Text>
+              )}
+            </View>
+          }
+          ListEmptyComponent={
+            <Empty
+              icon="chart"
+              title="Tidak ada catatan"
+              body="Pilih jenis laporan atau ubah rentang tanggal."
+            />
+          }
+          renderItem={({ item }) => <ReportRowCard row={item} kind={kind} onSale={onSale} />}
+        />
+      </View>
+      {datePicker && (
+        <DateRangePicker
+          value={{ start, end }}
+          onClose={() => setDatePicker(false)}
+          onSelect={(range) => {
+            setStart(range.start);
+            setEnd(range.end);
+            setPeriod(undefined);
+            setDatePicker(false);
+          }}
+        />
       )}
-    />
+    </View>
   );
 }

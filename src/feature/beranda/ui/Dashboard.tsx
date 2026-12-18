@@ -1,10 +1,11 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import type { Store } from '../../../shared/data/store';
 import { localDay, rupiah } from '../../../shared/domain/money';
 import { Icon } from '../../../shared/ui/Icon';
 import { ShopIllustration } from '../../../shared/ui/ShopIllustration';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+import { useDashboardStyles } from './Dashboard.styles';
+
 import { RecentSales } from './RecentSales';
 
 const compactMoney = (amount: number) => rupiah(amount).replace(/^Rp\s+/, 'Rp');
@@ -15,6 +16,7 @@ type DashboardProps = {
   onCatalog: () => void;
   onSettings: () => void;
   onCustomers: () => void;
+  onDebt: () => void;
   onReports: () => void;
   onHistory: () => void;
   onSale: (id: string) => void;
@@ -27,10 +29,15 @@ export function Dashboard({
   onCatalog,
   onSettings,
   onCustomers,
+  onDebt,
   onReports,
   onHistory,
   onSale,
 }: DashboardProps) {
+  const { ui, colors } = useTheme();
+
+  const home = useDashboardStyles();
+
   const day = localDay();
   const sales = store.sales();
   const customers = store.customers();
@@ -107,7 +114,7 @@ export function Dashboard({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Kasbon pelanggan, ${compactMoney(customers.reduce((sum, c) => sum + c.balance, 0))}`}
-          onPress={onCustomers}
+          onPress={onDebt}
           style={({ pressed }) => [home.shortcut, pressed && ui.pressed]}
         >
           <Icon name="wallet" size={20} color="#AD720C" />
@@ -191,128 +198,3 @@ export function Dashboard({
     </ScrollView>
   );
 }
-const home = StyleSheet.create({
-  page: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
-  summary: { minHeight: 52, marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  heading: {
-    fontSize: 18,
-    lineHeight: 22,
-    fontWeight: '700',
-    color: '#1F1B29',
-    includeFontPadding: false,
-  },
-  date: { fontSize: 12, lineHeight: 16, color: '#817A8F', includeFontPadding: false },
-  hero: {
-    height: 140,
-    borderRadius: 16,
-    backgroundColor: '#F2ECFC',
-    padding: 12,
-    marginBottom: 10,
-  },
-  heroLabel: { fontSize: 13, lineHeight: 18, color: '#817A8F', includeFontPadding: false },
-  total: {
-    fontSize: 30,
-    lineHeight: 36,
-    fontWeight: '700',
-    color: '#1F1B29',
-    includeFontPadding: false,
-    marginTop: 4,
-    width: '60%',
-    fontVariant: ['tabular-nums'],
-  },
-  shop: { position: 'absolute', right: 14, top: 40 },
-  start: {
-    position: 'absolute',
-    left: 12,
-    bottom: 12,
-    width: '66%',
-    height: 48,
-    borderRadius: 11,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#6522DB',
-  },
-  startText: {
-    flex: 1,
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-    includeFontPadding: false,
-  },
-  shortcut: {
-    flex: 1,
-    minHeight: 72,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#E7E2F0',
-    borderRadius: 14,
-    backgroundColor: '#FFFFFF',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  services: {
-    height: 60,
-    borderWidth: 1,
-    borderColor: '#E7E2F0',
-    borderRadius: 15,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 10,
-    flexShrink: 0,
-  },
-  service: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 2 },
-  serviceTitle: {
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: '700',
-    color: '#1F1B29',
-    includeFontPadding: false,
-  },
-  small: { fontSize: 11, lineHeight: 16, color: '#817A8F', includeFontPadding: false },
-  link: {
-    fontSize: 12,
-    lineHeight: 16,
-    color: '#7028FF',
-    fontWeight: '700',
-    includeFontPadding: false,
-    paddingHorizontal: 16,
-  },
-  debt: {
-    fontSize: 17,
-    lineHeight: 21,
-    fontWeight: '700',
-    color: '#1F1B29',
-    includeFontPadding: false,
-    fontVariant: ['tabular-nums'],
-  },
-  rule: { height: 1, backgroundColor: '#E7E2F0' },
-  statisticsTitle: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '700',
-    color: '#1F1B29',
-    includeFontPadding: false,
-    marginBottom: 8,
-  },
-  statistics: {
-    height: 132,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#E7E2F0',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 12,
-  },
-  statRow: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-  stat: { flex: 1, gap: 3, paddingVertical: 4 },
-  verticalRule: { width: 1, height: 40, backgroundColor: '#E7E2F0', marginRight: 12 },
-  statValue: {
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: '700',
-    color: '#1F1B29',
-    includeFontPadding: false,
-    fontVariant: ['tabular-nums'],
-  },
-});

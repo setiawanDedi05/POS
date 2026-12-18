@@ -1,11 +1,14 @@
 import { Pressable } from 'react-native';
 import { Icon, type IconName } from './Icon';
-import { ui } from './styles';
-import { clay, colors } from './theme';
+import { useTheme } from './ThemeProvider';
+
+import { clay } from './theme';
 
 type IconButtonProps = { icon: IconName; label: string; onPress: () => void; disabled?: boolean };
 
 export function IconButton({ icon, label, onPress, disabled = false }: IconButtonProps) {
+  const { colors, ui } = useTheme();
+
   return (
     <Pressable
       accessibilityRole="button"

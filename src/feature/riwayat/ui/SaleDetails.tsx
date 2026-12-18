@@ -6,7 +6,8 @@ import { Card } from '../../../shared/ui/Card';
 import { MoneyLine } from '../../../shared/ui/MoneyLine';
 import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
-import { ui } from '../../../shared/ui/styles';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { CancellationForm } from '../../keuangan/ui/CancellationForm';
 import { PaymentDetails } from '../../keuangan/ui/PaymentDetails';
 import { Receipt } from './Receipt';
@@ -20,6 +21,8 @@ type SaleDetailsProps = {
 };
 
 export function SaleDetails({ store, id, onClose, onChanged, original = false }: SaleDetailsProps) {
+  const { ui } = useTheme();
+
   const sale = store.sale(id);
   const allocations = store.allocationsForSale(id);
   const [cancel, setCancel] = useState(false);

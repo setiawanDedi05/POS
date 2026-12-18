@@ -14,11 +14,11 @@ import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
 import { ShopIllustration } from '../../../shared/ui/ShopIllustration';
 import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { CustomerPicker } from '../../pelanggan/ui/CustomerPicker';
 import { cartTotal, paymentSummary } from '../domain/cart';
-import { paymentStyles } from './PaymentForm.styles';
+import { usePaymentStyles } from './PaymentForm.styles';
 
 type PaymentFormProps = {
   store: Store;
@@ -37,6 +37,10 @@ export function PaymentForm({
   onClose,
   onChanged,
 }: PaymentFormProps) {
+  const { ui, colors } = useTheme();
+
+  const paymentStyles = usePaymentStyles();
+
   const total = cartTotal(cart);
   const [amount, setAmount] = useState(String(total));
   const [method, setMethod] = useState<Method>('Tunai');

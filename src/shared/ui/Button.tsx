@@ -1,7 +1,6 @@
 import { Pressable, Text } from 'react-native';
 import { Icon, type IconName } from './Icon';
-import { ui } from './styles';
-import { colors } from './theme';
+import { useTheme } from './ThemeProvider';
 
 type ButtonProps = {
   title: string;
@@ -24,6 +23,8 @@ export function Button({
   icon,
   fitLabel = false,
 }: ButtonProps) {
+  const { colors, ui } = useTheme();
+
   const ink =
     variant === 'primary' ? '#fff' : variant === 'danger' ? colors.red : colors.primaryInk;
   return (

@@ -3,7 +3,8 @@ import type { PairedPrinter } from '../../../shared/adapters/PosDevice';
 import { Button } from '../../../shared/ui/Button';
 import { Empty } from '../../../shared/ui/Empty';
 import { Sheet } from '../../../shared/ui/Sheet';
-import { ui } from '../../../shared/ui/styles';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 type PrinterPickerProps = {
   printers: PairedPrinter[];
   address: string;
@@ -21,6 +22,8 @@ export function PrinterPicker({
   onRefresh,
   onClose,
 }: PrinterPickerProps) {
+  const { ui } = useTheme();
+
   return (
     <Sheet title="Pilih printer Bluetooth" onClose={onClose} busy={busy}>
       <FlatList

@@ -6,11 +6,13 @@ import { Field } from '../../../shared/ui/Field';
 import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
 import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
 
 type NewCategoryProps = { store: Store; onClose: () => void; onSaved: (name: string) => void };
 
 export function NewCategory({ store, onClose, onSaved }: NewCategoryProps) {
+  const { ui } = useTheme();
+
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const saving = useRef(false);

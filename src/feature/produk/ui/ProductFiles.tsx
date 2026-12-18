@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, Image, Text, View } from 'react-native';
 import Device from '../../../shared/adapters/PosDevice';
 import type { Store } from '../../../shared/data/store';
 import { localDay, rupiah } from '../../../shared/domain/money';
@@ -8,9 +8,11 @@ import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
 import { Sheet } from '../../../shared/ui/Sheet';
 import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import {
   importProducts,
+  MAX_PRODUCT_CSV_BYTES,
   previewProducts,
   productCsv,
   templateCsv,
@@ -19,6 +21,8 @@ import {
 type ProductFilesProps = { store: Store; onChanged: () => void };
 
 export function ProductFiles({ store, onChanged }: ProductFilesProps) {
+  const { ui } = useTheme();
+
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<{ text: string; result: ProductPreview }>();
   const [message, setMessage] = useState('');
@@ -32,7 +36,9 @@ export function ProductFiles({ store, onChanged }: ProductFilesProps) {
       const saved = await Device.saveTextFile(
         template ? 'template-produk.csv' : `produk-${localDay()}.csv`,
         'text/csv',
-        template ? templateCsv() : productCsv(store.products('', true)),
+        template
+          ? templateCsv()
+          : productCsv(store.products('', true), (id) => store.setting(`productPhoto:${id}`)),
       );
       setMessage(saved ? 'CSV berhasil disimpan.' : 'Penyimpanan dibatalkan.');
     } catch (e) {
@@ -47,7 +53,7 @@ export function ProductFiles({ store, onChanged }: ProductFilesProps) {
     }
     setBusy(true);
     try {
-      const text = await Device.pickTextFile(2_000_000);
+      const text = await Device.pickTextFile(MAX_PRODUCT_CSV_BYTES);
       if (text !== null) {
         setPreview({ text, result: previewProducts(text, store.products('', true)) });
       }
@@ -98,6 +104,11 @@ export function ProductFiles({ store, onChanged }: ProductFilesProps) {
           onPress={() => save(true)}
         />
       </View>
+      <Text style={ui.muted}>
+        Template menyertakan kolom foto opsional berupa data JPEG base64, maksimal 100 KB per foto.
+        Foto kosong mempertahankan foto lama. File import maksimal 32 MB. Ekspor produk menyertakan
+        foto yang tersimpan.
+      </Text>
       {!!message && <Text style={ui.muted}>{message}</Text>}
       {preview && (
         <Sheet title="Pratinjau import produk" onClose={() => setPreview(undefined)}>
@@ -113,7 +124,8 @@ export function ProductFiles({ store, onChanged }: ProductFilesProps) {
                 <Text style={ui.muted}>
                   Kode produk menjadi identitas pembaruan. Barcode kosong mengikuti kode. Harga
                   harus angka Rupiah bulat tanpa pemisah. Produk nonaktif yang diperbarui tetap
-                  nonaktif. Tidak ada perubahan sampai import dikonfirmasi.
+                  nonaktif. CSV lama tanpa kolom foto tetap didukung. Foto kosong tidak menghapus
+                  foto lama. Tidak ada perubahan sampai import dikonfirmasi.
                 </Text>
                 {preview.result.errors.map((error, i) => (
                   <Text key={i} style={ui.muted}>
@@ -139,6 +151,14 @@ export function ProductFiles({ store, onChanged }: ProductFilesProps) {
             }
             renderItem={({ item }) => (
               <Card>
+                {!!item.photo && (
+                  <Image
+                    source={{ uri: item.photo }}
+                    accessibilityLabel={`Foto ${item.name}`}
+                    resizeMode="contain"
+                    style={{ width: 72, height: 72, borderRadius: 10 }}
+                  />
+                )}
                 <Text style={ui.heading}>{item.name}</Text>
                 <Text style={ui.muted}>
                   {item.code} · {item.category} · {item.unit}

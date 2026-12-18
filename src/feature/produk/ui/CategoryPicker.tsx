@@ -6,8 +6,8 @@ import { Button } from '../../../shared/ui/Button';
 import { Field } from '../../../shared/ui/Field';
 import { Icon } from '../../../shared/ui/Icon';
 import { Sheet } from '../../../shared/ui/Sheet';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { categoryTone } from '../domain/productGroups';
 import { NewCategory } from './NewCategory';
 
@@ -28,6 +28,8 @@ export function CategoryPicker({
   onClose,
   onChanged,
 }: CategoryPickerProps) {
+  const { ui, colors } = useTheme();
+
   const [search, setSearch] = useState('');
   const [adding, setAdding] = useState(false);
   const term = search.trim().toLowerCase();

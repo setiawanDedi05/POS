@@ -7,11 +7,13 @@ import { Field } from '../../../shared/ui/Field';
 import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
 import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
 
 type QuantityFormProps = { item: CartItem; onSave: (qty: number) => void; onClose: () => void };
 
 export function QuantityForm({ item, onSave, onClose }: QuantityFormProps) {
+  const { ui } = useTheme();
+
   const [qty, setQty] = useState(String(item.qty));
   return (
     <Sheet title="Ubah jumlah" onClose={onClose}>

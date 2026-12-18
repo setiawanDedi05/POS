@@ -1,7 +1,6 @@
 import { type PropsWithChildren } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import { ui } from './styles';
-import { colors } from './theme';
+import { useTheme } from './ThemeProvider';
 
 export function Card({
   children,
@@ -11,5 +10,7 @@ export function Card({
   tone?: 'paper' | 'lavender' | 'mint' | 'peach';
   style?: StyleProp<ViewStyle>;
 }>) {
+  const { ui, colors } = useTheme();
+
   return <View style={[ui.card, { backgroundColor: colors[tone] }, style]}>{children}</View>;
 }

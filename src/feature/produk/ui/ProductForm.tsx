@@ -13,9 +13,9 @@ import { Icon } from '../../../shared/ui/Icon';
 import { OptionField } from '../../../shared/ui/OptionField';
 import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
 import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+
 import { productConflict } from '../domain/productValidation';
 import { Barcode } from './Barcode';
 
@@ -34,6 +34,8 @@ export function ProductForm({
   onClose,
   onSaved,
 }: ProductFormProps) {
+  const { colors, ui } = useTheme();
+
   const [photo, setPhoto] = useState(product ? store.setting(`productPhoto:${product.id}`) : '');
   const [pickingPhoto, setPickingPhoto] = useState(false);
   const [photoSource, setPhotoSource] = useState(false);

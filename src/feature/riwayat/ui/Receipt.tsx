@@ -9,12 +9,15 @@ import { Card } from '../../../shared/ui/Card';
 import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
 import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { PrinterPicker } from '../../pengaturan/ui/PrinterPicker';
 import { receiptLines } from '../domain/receipt';
 type ReceiptProps = { store: Store; id: string; original?: boolean };
 
 export function Receipt({ store, id, original = false }: ReceiptProps) {
+  const { ui } = useTheme();
+
   const [open, setOpen] = useState(false);
   const [printers, setPrinters] = useState<PairedPrinter[] | null>(null);
   const [busy, setBusy] = useState(false);

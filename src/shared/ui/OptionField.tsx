@@ -8,8 +8,7 @@ import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { Sheet } from './Sheet';
 import { showError } from './showError';
-import { ui } from './styles';
-import { colors } from './theme';
+import { useTheme } from './ThemeProvider';
 
 type Option = { name: string; count?: number };
 type OptionFieldProps = {
@@ -20,6 +19,8 @@ type OptionFieldProps = {
 };
 
 export function OptionField({ label, value, onChange, options }: OptionFieldProps) {
+  const { ui, colors } = useTheme();
+
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [added, setAdded] = useState<Option[]>([]);

@@ -5,7 +5,8 @@ import { Button } from '../../../shared/ui/Button';
 import { Empty } from '../../../shared/ui/Empty';
 import { Field } from '../../../shared/ui/Field';
 import { Sheet } from '../../../shared/ui/Sheet';
-import { ui } from '../../../shared/ui/styles';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { CustomerRow } from './CustomerRow';
 import { NewCustomer } from './NewCustomer';
 
@@ -17,6 +18,8 @@ type CustomerPickerProps = {
 };
 
 export function CustomerPicker({ store, onSelect, onClose, onChanged }: CustomerPickerProps) {
+  const { ui } = useTheme();
+
   const [search, setSearch] = useState('');
   const [add, setAdd] = useState(false);
   const customers = store

@@ -3,14 +3,17 @@ import Svg, { Circle } from 'react-native-svg';
 import { rupiah } from '../../../shared/domain/money';
 import type { Sale } from '../../../shared/domain/types';
 import { Card } from '../../../shared/ui/Card';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { salesSummary } from '../domain/salesSummary';
-const palette = [colors.primary, colors.mintInk, '#376CA2', colors.peachInk];
+
 const circumference = 2 * Math.PI * 76;
 type SalesDonutProps = { sales: Sale[]; start: string; end: string };
 
 export function SalesDonut({ sales, start, end }: SalesDonutProps) {
+  const { colors, ui } = useTheme();
+
+  const palette = [colors.primary, colors.mintInk, '#376CA2', colors.peachInk];
   const summary = salesSummary(sales);
   return (
     <Card>
@@ -18,17 +21,17 @@ export function SalesDonut({ sales, start, end }: SalesDonutProps) {
         Ringkasan penjualan
       </Text>
       <Text style={ui.muted}>
-        {start} sampai {end}
+        {start} sampai {end} · transaksi aktif
       </Text>
       <View style={{ alignItems: 'center' }}>
-        <View style={{ width: 160, height: 160 }}>
-          <Svg width={160} height={160} viewBox="0 0 200 200" accessible={false}>
+        <View style={{ width: 200, height: 200 }}>
+          <Svg width={200} height={200} viewBox="0 0 200 200" accessible={false}>
             <Circle
               cx={100}
               cy={100}
               r={76}
               stroke={colors.lavender}
-              strokeWidth={26}
+              strokeWidth={22}
               fill="none"
             />
             {summary.segments
@@ -40,7 +43,7 @@ export function SalesDonut({ sales, start, end }: SalesDonutProps) {
                   cy={100}
                   r={76}
                   stroke={palette[summary.segments.indexOf(s)]}
-                  strokeWidth={26}
+                  strokeWidth={22}
                   fill="none"
                   strokeDasharray={[s.fraction * circumference, circumference]}
                   strokeDashoffset={-s.offset * circumference}
@@ -53,24 +56,40 @@ export function SalesDonut({ sales, start, end }: SalesDonutProps) {
             pointerEvents="none"
             style={{
               position: 'absolute',
-              top: 36,
-              bottom: 36,
-              left: 22,
-              right: 22,
+              top: 60,
+              bottom: 60,
+              left: 48,
+              right: 48,
+              gap: 2,
               justifyContent: 'center',
               alignItems: 'center',
             }}
           >
-            <Text style={[ui.label, { textAlign: 'center' }]}>Penjualan tercatat</Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={{ fontSize: 11, lineHeight: 16, color: colors.muted, textAlign: 'center' }}
+            >
+              Total penjualan
+            </Text>
             <Text
               adjustsFontSizeToFit
               numberOfLines={1}
               minimumFontScale={0.6}
-              style={[ui.price, { textAlign: 'center' }]}
+              style={[
+                ui.price,
+                { fontSize: 20, lineHeight: 26, width: '100%', textAlign: 'center' },
+              ]}
             >
               {rupiah(summary.total)}
             </Text>
-            <Text style={ui.muted}>{summary.count} transaksi</Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={{ fontSize: 11, lineHeight: 16, color: colors.muted, textAlign: 'center' }}
+            >
+              {summary.count} transaksi
+            </Text>
           </View>
         </View>
       </View>
@@ -99,8 +118,8 @@ export function SalesDonut({ sales, start, end }: SalesDonutProps) {
       )}
       <Text style={ui.muted}>
         Pembagian nilai belanja berdasarkan pembayaran dan kasbon saat transaksi dibuat. Pelunasan
-        berikutnya tidak menambah penjualan. Termasuk penjualan yang kemudian dibatalkan; pembatalan
-        dan pengembalian ditampilkan terpisah. Transfer/QRIS dikonfirmasi manual oleh kasir.
+        berikutnya tidak menambah penjualan. Transaksi dibatalkan dikecualikan. Kasbon awal adalah
+        piutang, bukan metode pembayaran. Transfer/QRIS dikonfirmasi manual oleh kasir.
       </Text>
     </Card>
   );

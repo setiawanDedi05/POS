@@ -5,8 +5,9 @@ import { localDay, rupiah } from '../../../shared/domain/money';
 import { ConnectedTabs } from '../../../shared/ui/ConnectedTabs';
 import { Empty } from '../../../shared/ui/Empty';
 import { Icon } from '../../../shared/ui/Icon';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
+import { DateRangePicker } from '../../../shared/ui/DateRangePicker';
 import {
   groupSales,
   historyRange,
@@ -14,7 +15,6 @@ import {
   type HistoryRange,
   type HistoryStatus,
 } from '../domain/history';
-import { HistoryDatePicker } from './HistoryDatePicker';
 
 const historyTabs = [
   { id: 'all', label: 'Semua' },
@@ -25,6 +25,8 @@ const historyTabs = [
 type HistoryProps = { store: Store; onOpen: (id: string) => void };
 
 export function History({ store, onOpen }: HistoryProps) {
+  const { ui, colors } = useTheme();
+
   const [search, setSearch] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [status, setStatus] = useState<HistoryStatus>('all');
@@ -197,7 +199,7 @@ export function History({ store, onOpen }: HistoryProps) {
                 onPress={() => onOpen(s.id)}
                 style={({ pressed }) => [
                   {
-                    minHeight: 70,
+                    minHeight: 60,
                     paddingHorizontal: 10,
                     paddingVertical: 8,
                     borderRadius: 12,
@@ -220,12 +222,6 @@ export function History({ store, onOpen }: HistoryProps) {
                     {rupiah(s.total)}
                   </Text>
                 </View>
-                <Text
-                  numberOfLines={1}
-                  style={{ fontSize: 11, lineHeight: 15, color: colors.muted }}
-                >
-                  {s.number}
-                </Text>
                 <View style={[ui.between, { gap: 6 }]}>
                   <Text
                     numberOfLines={1}
@@ -257,7 +253,7 @@ export function History({ store, onOpen }: HistoryProps) {
         />
       </View>
       {datePicker && (
-        <HistoryDatePicker
+        <DateRangePicker
           value={customRange}
           onClose={() => setDatePicker(false)}
           onSelect={(selected) => {

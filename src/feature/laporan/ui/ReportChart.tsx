@@ -2,14 +2,16 @@ import { Text, View } from 'react-native';
 import { rupiah } from '../../../shared/domain/money';
 import { Card } from '../../../shared/ui/Card';
 import { MoneyLine } from '../../../shared/ui/MoneyLine';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { reportChart } from '../domain/reportChart';
 import type { Report, ReportKind } from '../domain/reports';
 
 type ReportChartProps = { report: Report; kind: ReportKind; start: string; end: string };
 
 export function ReportChart({ report, kind, start, end }: ReportChartProps) {
+  const { colors, ui } = useTheme();
+
   const chart = reportChart(report, kind, start, end);
   const debt = kind === 'Kasbon saat ini';
   const color =

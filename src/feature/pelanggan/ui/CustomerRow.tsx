@@ -3,12 +3,13 @@ import { rupiah } from '../../../shared/domain/money';
 import type { Customer } from '../../../shared/domain/types';
 import { Card } from '../../../shared/ui/Card';
 import { Icon } from '../../../shared/ui/Icon';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
 
 type CustomerRowProps = { customer: Customer; onPress: () => void };
 
 export function CustomerRow({ customer, onPress }: CustomerRowProps) {
+  const { ui, colors } = useTheme();
+
   return (
     <Pressable
       accessibilityRole="button"

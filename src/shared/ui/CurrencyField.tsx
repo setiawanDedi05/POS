@@ -1,8 +1,7 @@
 import { useState, type ComponentRef, type RefObject } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { currencyInputText, currencyInputValue, nominal } from '../domain/money';
-import { ui } from './styles';
-import { colors } from './theme';
+import { useTheme } from './ThemeProvider';
 
 type CurrencyFieldProps = {
   label: string;
@@ -25,6 +24,8 @@ export function CurrencyField({
   payment = false,
   inputRef,
 }: CurrencyFieldProps) {
+  const { ui, colors } = useTheme();
+
   const [focused, setFocused] = useState(false);
   let error = '';
   if (value) {

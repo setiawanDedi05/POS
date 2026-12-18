@@ -7,13 +7,15 @@ import { Empty } from '../../../shared/ui/Empty';
 import { Field } from '../../../shared/ui/Field';
 import { Icon } from '../../../shared/ui/Icon';
 import { Sheet } from '../../../shared/ui/Sheet';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { groupProducts } from '../../produk/domain/productGroups';
 
 type ProductPickerProps = { store: Store; onChoose: (p: Product) => void; onClose: () => void };
 
 export function ProductPicker({ store, onChoose, onClose }: ProductPickerProps) {
+  const { colors, ui } = useTheme();
+
   const [search, setSearch] = useState('');
   const [listHeight, setListHeight] = useState(120);
   const { height } = useWindowDimensions();

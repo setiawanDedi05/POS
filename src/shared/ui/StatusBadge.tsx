@@ -1,9 +1,11 @@
 import { Text, View } from 'react-native';
-import { colors } from './theme';
+import { useTheme } from './ThemeProvider';
 
 type StatusBadgeProps = { label: string; tone: 'mint' | 'peach' | 'pink' };
 
 export function StatusBadge({ label, tone }: StatusBadgeProps) {
+  const { colors } = useTheme();
+
   return (
     <View
       style={{

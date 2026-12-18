@@ -1,6 +1,7 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from './theme';
+import { useTheme } from './ThemeProvider';
 
 export type DialogAction = {
   label: string;
@@ -35,6 +36,8 @@ type DialogProps = {
 };
 
 export function Dialog({ title, message, summary, actions, onDismiss }: DialogProps) {
+  const { colors } = useTheme();
+
   return (
     <Modal
       transparent

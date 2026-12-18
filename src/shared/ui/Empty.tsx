@@ -2,11 +2,13 @@ import { Text } from 'react-native';
 import { Card } from './Card';
 import { type IconName } from './Icon';
 import { IconTile } from './IconTile';
-import { ui } from './styles';
+import { useTheme } from './ThemeProvider';
 
 type EmptyProps = { title: string; body: string; icon?: IconName };
 
 export function Empty({ title, body, icon = 'package' }: EmptyProps) {
+  const { ui } = useTheme();
+
   return (
     <Card style={{ paddingVertical: 20, alignItems: 'center', gap: 16 }}>
       <IconTile icon={icon} size={48} />

@@ -1,11 +1,12 @@
 import { Text, View } from 'react-native';
 import { rupiah } from '../domain/money';
-import { ui } from './styles';
-import { colors } from './theme';
+import { useTheme } from './ThemeProvider';
 
 type MoneyLineProps = { label: string; value: number; strong?: boolean };
 
 export function MoneyLine({ label, value, strong = false }: MoneyLineProps) {
+  const { ui, colors } = useTheme();
+
   return (
     <View style={ui.between}>
       <Text style={[strong ? ui.heading : ui.muted, ui.fill, { flexShrink: 1 }]}>{label}</Text>

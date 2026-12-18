@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { Icon } from '../../../shared/ui/Icon';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
 
 type ProductDetailPhotoProps = { photo: string; name: string };
 
 export function ProductDetailPhoto({ photo, name }: ProductDetailPhotoProps) {
+  const { colors, ui } = useTheme();
+
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [photo]);
   return (

@@ -12,8 +12,8 @@ import { Field } from '../../../shared/ui/Field';
 import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
 import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { PrinterPicker } from '../../pengaturan/ui/PrinterPicker';
 import { findBarcodeProduct } from '../domain/barcode';
 import { productLabelBatch } from '../domain/productLabel';
@@ -31,6 +31,8 @@ export function ProductBarcodePrint({
   products = [],
   onClose,
 }: ProductBarcodePrintProps) {
+  const { ui, colors } = useTheme();
+
   const [copies, setCopies] = useState('1');
   const [address, setAddress] = useState(store.setting('printerAddress'));
   const [printerName, setPrinterName] = useState(store.setting('printerName'));

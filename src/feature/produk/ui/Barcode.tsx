@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react';
 import { PixelRatio, ScrollView, Text, View } from 'react-native';
-import { ui } from '../../../shared/ui/styles';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { barcodeBits } from '../domain/barcode';
 type BarcodeProps = { value: string };
 
 export function Barcode({ value }: BarcodeProps) {
+  const { ui } = useTheme();
+
   const [width, setWidth] = useState(280);
   const result = useMemo(() => {
     try {

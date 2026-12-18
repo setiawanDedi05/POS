@@ -11,8 +11,8 @@ import { MoneyLine } from '../../../shared/ui/MoneyLine';
 import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
 import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { PaymentMethods } from './PaymentMethods';
 
 type CancellationFormProps = {
@@ -24,6 +24,8 @@ type CancellationFormProps = {
 };
 
 export function CancellationForm({ store, id, kind, onChanged, onClose }: CancellationFormProps) {
+  const { ui, colors } = useTheme();
+
   const sale = kind === 'sale' ? store.sale(id) : null;
   const payment = kind === 'payment' ? store.payment(id) : null;
   const preview = sale

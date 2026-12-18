@@ -1,7 +1,7 @@
 import { Image, Pressable, Text, View } from 'react-native';
 import { rupiah } from '../../../shared/domain/money';
 import type { Product } from '../../../shared/domain/types';
-import { ui } from '../../../shared/ui/styles';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
 
 type ProductCardProps = {
   product: Product;
@@ -12,6 +12,8 @@ type ProductCardProps = {
   onPress: () => void;
 };
 export function ProductCard({ product, index, photo, width, selected, onPress }: ProductCardProps) {
+  const { colors, ui } = useTheme();
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -25,7 +27,7 @@ export function ProductCard({ product, index, photo, width, selected, onPress }:
           height: 155,
           borderWidth: 1.5,
           borderRadius: 16,
-          borderColor: selected ? '#7028FF' : '#EEEBF5',
+          borderColor: selected ? colors.primary : colors.border,
           backgroundColor: '#FFFFFF',
         },
         pressed && ui.pressed,

@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import type { Store } from '../../../shared/data/store';
-import { required } from '../../../shared/domain/money';
-import { Button } from '../../../shared/ui/Button';
-import { Card } from '../../../shared/ui/Card';
-import { Field } from '../../../shared/ui/Field';
+import { Icon } from '../../../shared/ui/Icon';
 import { Page } from '../../../shared/ui/Page';
-import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { Backup } from '../../backup/ui/Backup';
+import { AppearanceForm } from './AppearanceForm';
+import { SettingsRow } from './SettingsRow';
+import { StoreProfileForm } from './StoreProfileForm';
+
 type SettingsProps = {
   store: Store;
   onChanged: () => void;
@@ -18,80 +19,129 @@ type SettingsProps = {
 };
 
 export function Settings({ store, onChanged, onRestored, onClose, onLock }: SettingsProps) {
-  const [name, setName] = useState(store.setting('storeName'));
-  const [address, setAddress] = useState(store.setting('storeAddress'));
-  const [phone, setPhone] = useState(store.setting('storePhone'));
-  const [footer, setFooter] = useState(store.setting('receiptFooter'));
+  const { ui, colors } = useTheme();
+
+  const [profile, setProfile] = useState(false);
+  const [appearance, setAppearance] = useState(false);
   const [backup, setBackup] = useState(false);
   const [message, setMessage] = useState('');
-  function save() {
-    try {
-      const valid = required(name, 'Nama toko');
-      store.db.withTransactionSync(() => {
-        store.setSetting('storeName', valid);
-        store.setSetting('storeAddress', address.trim());
-        store.setSetting('storePhone', phone.trim());
-        store.setSetting('receiptFooter', footer.trim());
-      });
-      onChanged();
-      setMessage('Profil toko disimpan.');
-    } catch (e) {
-      showError(e);
-    }
-  }
+  const lastBackup = store.setting('lastBackupAt');
+  const lastRestore = store.setting('lastRestoreAt');
   return (
     <View style={ui.fill}>
       <Page>
-        <Text accessibilityRole="header" style={ui.title}>
-          Pengaturan
-        </Text>
-        <Field icon="store" label="Nama toko" value={name} onChangeText={setName} />
-        <Field
-          icon="home"
-          label="Alamat toko (opsional)"
-          value={address}
-          onChangeText={setAddress}
-          multiline
-        />
-        <Field
-          icon="phone"
-          label="Telepon toko (opsional)"
-          value={phone}
-          onChangeText={setPhone}
-          keyboardType="phone-pad"
-        />
-        <Field
-          icon="receipt"
-          label="Pesan akhir struk (opsional)"
-          value={footer}
-          onChangeText={setFooter}
-          multiline
-        />
-        <Button icon="check" title="Simpan profil toko" onPress={save} />
-        {!!message && <Text style={ui.muted}>{message}</Text>}
-        <Card>
-          <Text style={ui.heading}>Keamanan data</Text>
-          <Text style={ui.muted}>
-            Backup terakhir:{' '}
-            {store.setting('lastBackupAt')
-              ? new Date(store.setting('lastBackupAt')).toLocaleString('id-ID')
-              : 'Belum pernah'}
+        <View style={{ gap: 4, marginBottom: 4 }}>
+          <Text accessibilityRole="header" style={ui.title}>
+            Pengaturan
           </Text>
-          {!!store.setting('lastRestoreAt') && (
-            <Text style={ui.muted}>
-              Restore terakhir: {new Date(store.setting('lastRestoreAt')).toLocaleString('id-ID')}
+          <Text style={ui.muted}>Kelola profil toko, struk, dan keamanan data.</Text>
+        </View>
+        <View style={{ padding: 16, gap: 10, borderRadius: 18, backgroundColor: colors.lavender }}>
+          <View style={ui.row}>
+            <Icon name="store" size={28} />
+            <View style={[ui.fill, { gap: 3 }]}>
+              <Text numberOfLines={2} style={ui.heading}>
+                {store.setting('storeName') || 'Toko saya'}
+              </Text>
+              <Text style={{ fontSize: 12, lineHeight: 17, color: colors.muted }}>
+                Satu toko · data tersimpan di perangkat
+              </Text>
+            </View>
+          </View>
+          {!!store.setting('storeAddress') && (
+            <Text numberOfLines={2} style={ui.muted}>
+              {store.setting('storeAddress')}
             </Text>
           )}
-          <Button icon="backup" title="Backup & restore" onPress={() => setBackup(true)} />
-          <Text style={ui.muted}>
+        </View>
+        {!!message && (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={{ fontSize: 13, lineHeight: 19, color: colors.mintInk }}
+          >
+            {message}
+          </Text>
+        )}
+        <Text accessibilityRole="header" style={[ui.label, { marginTop: 8 }]}>
+          TOKO
+        </Text>
+        <SettingsRow
+          icon="receipt"
+          title="Profil toko & struk"
+          description="Nama, alamat, telepon, dan pesan akhir struk"
+          onPress={() => setProfile(true)}
+        />
+        <Text accessibilityRole="header" style={[ui.label, { marginTop: 8 }]}>
+          TAMPILAN
+        </Text>
+        <SettingsRow
+          icon="monitor"
+          title="Warna aplikasi"
+          description="Warna utama dengan primary-ink otomatis"
+          onPress={() => setAppearance(true)}
+        />
+        <Text accessibilityRole="header" style={[ui.label, { marginTop: 8 }]}>
+          KEAMANAN DATA
+        </Text>
+        <SettingsRow
+          icon="backup"
+          title="Backup & restore"
+          description={
+            lastBackup
+              ? `Backup terakhir: ${new Date(lastBackup).toLocaleString('id-ID')}`
+              : 'Belum ada backup. Simpan salinan data toko.'
+          }
+          onPress={() => setBackup(true)}
+        />
+        {!!lastRestore && (
+          <Text style={{ fontSize: 11, lineHeight: 16, color: colors.muted }}>
+            Restore terakhir: {new Date(lastRestore).toLocaleString('id-ID')}
+          </Text>
+        )}
+        {onLock && (
+          <SettingsRow
+            icon="lock"
+            title="Kunci aplikasi"
+            description="Kembali ke layar PIN"
+            onPress={onLock}
+          />
+        )}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            gap: 8,
+            paddingHorizontal: 2,
+            paddingTop: 4,
+          }}
+        >
+          <Icon name="shield" size={17} color={colors.muted} />
+          <Text style={[ui.fill, { fontSize: 11, lineHeight: 17, color: colors.muted }]}>
             PIN hanya membuka aplikasi. Tidak tersedia fitur lupa PIN. Backup tidak menyimpan atau
             mengganti PIN.
           </Text>
-        </Card>
-        {onLock && (
-          <Button icon="lock" title="Kunci aplikasi" variant="secondary" onPress={onLock} />
-        )}
+        </View>
       </Page>
+      {profile && (
+        <StoreProfileForm
+          store={store}
+          onSaved={() => {
+            onChanged();
+            setMessage('Profil toko disimpan.');
+          }}
+          onClose={() => setProfile(false)}
+        />
+      )}
+      {appearance && (
+        <AppearanceForm
+          store={store}
+          onClose={() => setAppearance(false)}
+          onSaved={() => {
+            onChanged();
+            setMessage('Warna aplikasi disimpan.');
+          }}
+        />
+      )}
       {backup && (
         <Backup
           store={store}

@@ -23,8 +23,8 @@ import { Icon } from '../../../shared/ui/Icon';
 import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
 import { showError } from '../../../shared/ui/showError';
-import { ui } from '../../../shared/ui/styles';
-import { colors } from '../../../shared/ui/theme';
+import { useTheme } from '../../../shared/ui/ThemeProvider';
+
 import { categoryTone } from '../domain/productGroups';
 import { Barcode } from './Barcode';
 import { CategoryPicker } from './CategoryPicker';
@@ -42,6 +42,8 @@ type CatalogProps = {
 };
 
 export function Catalog({ store, onChanged, onBack, onCashier }: CatalogProps) {
+  const { colors, ui } = useTheme();
+
   const { width } = useWindowDimensions();
   const columnWidth = (width - 48) / 3;
   const [searchFocused, setSearchFocused] = useState(false);
@@ -60,7 +62,7 @@ export function Catalog({ store, onChanged, onBack, onCashier }: CatalogProps) {
   const selectedProduct = products.find((p) => p.id === actions);
   const visibleProducts =
     category === null ? products : products.filter((p) => p.category === category);
-  const panelColor = category === null ? '#EDE4FF' : categoryTone(category).backgroundColor;
+  const panelColor = category === null ? colors.lavender : categoryTone(category).backgroundColor;
   const transition = useRef(new Animated.Value(1)).current;
   const reduceMotion = useRef(true);
   useEffect(() => {
@@ -193,7 +195,7 @@ export function Catalog({ store, onChanged, onBack, onCashier }: CatalogProps) {
             onPress={onCashier}
             style={{ width: 64, height: 48, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Icon name="cart" size={24} color="#7028FF" />
+            <Icon name="cart" size={24} color={colors.primary} />
           </Pressable>
         </View>
         <View
@@ -235,7 +237,7 @@ export function Catalog({ store, onChanged, onBack, onCashier }: CatalogProps) {
 
         <ConnectedTabs
           tabs={[
-            { id: 'all', label: 'Semua', count: products.length, backgroundColor: '#EDE4FF' },
+            { id: 'all', label: 'Semua', count: products.length, backgroundColor: colors.lavender },
             ...store.categories().map((item) => ({
               id: `category:${item.name}`,
               label: item.name,
