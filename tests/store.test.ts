@@ -10,11 +10,16 @@ import { findBarcodeProduct } from '../src/feature/produk/domain/barcode';
 import { Store } from '../src/shared/data/store';
 import type { DB, Value } from '../src/shared/data/schema';
 import type { CartItem } from '../src/shared/domain/types';
-import { importProducts, previewProducts, productCsv } from '../src/feature/produk/data/productCsv';
+import {
+  importProducts,
+  previewProducts,
+  productCsv,
+  templateCsv,
+} from '../src/feature/produk/data/productCsv';
 import { RETAIL_CATEGORIES } from '../src/feature/produk/domain/categories';
 import { restoreBackup, saveBackup, backupSummary } from '../src/feature/backup/data/backup';
 import { reportCsv } from '../src/feature/laporan/domain/reports';
-import { parseCsv } from '../src/shared/domain/csvFormat';
+import { csv, parseCsv } from '../src/shared/domain/csvFormat';
 import { SCHEMA_VERSION } from '../src/shared/data/schema';
 function fixture(filename = ':memory:') {
   const native = new DatabaseSync(filename);
@@ -783,4 +788,73 @@ test('recent sales stay ordered by creation and expose current debt/cancellation
   assert.equal(recent[2].customer_name, 'Pelanggan uji');
   assert.deepEqual(store.snapshot(), before);
   native.close();
+});
+
+test('product CSV includes photos and restores photo settings beyond the ordinary text limit', () => {
+  const source = fixture().store;
+  // Opaque image bytes exercise serialization; rendering is outside this storage test.
+  const photo = `data:image/jpeg;base64,${Buffer.alloc(2048).toString('base64')}`;
+  const id = source.saveProduct(
+    {
+      code: 'PHOTO',
+      name: 'Produk foto',
+      category: 'Umum',
+      barcode: null,
+      unit: 'pcs',
+      price: 5000,
+      active: 1,
+    },
+    photo,
+  );
+  assert.equal(parseCsv(templateCsv())[0].at(-1), 'foto');
+  const exported = productCsv(source.products(), (productId) =>
+    source.setting(`productPhoto:${productId}`),
+  );
+  assert.deepEqual(previewProducts(exported, []).errors, []);
+  const target = fixture().store;
+  importProducts(target, exported);
+  const imported = target.products()[0];
+  assert.equal(target.setting(`productPhoto:${imported.id}`), photo);
+  const restored = fixture().store;
+  restored.replaceSnapshot(target.snapshot());
+  assert.equal(restored.setting(`productPhoto:${imported.id}`), photo);
+  importProducts(
+    source,
+    'kode_produk,nama,kategori,barcode,satuan,harga_jual\nPHOTO,Produk foto,Umum,,pcs,6000',
+  );
+  assert.equal(source.setting(`productPhoto:${id}`), photo);
+  importProducts(
+    source,
+    csv([
+      ['kode_produk', 'nama', 'kategori', 'barcode', 'satuan', 'harga_jual', 'foto'],
+      ['PHOTO', 'Produk foto', 'Umum', '', 'pcs', 7000, ''],
+    ]),
+  );
+  assert.equal(source.setting(`productPhoto:${id}`), photo);
+});
+
+test('invalid photo prevents the entire product import without altering existing rows or photos', () => {
+  const store = fixture().store;
+  const id = store.saveProduct(
+    {
+      code: 'KEEP-PHOTO',
+      name: 'Tetap',
+      category: 'Umum',
+      barcode: null,
+      unit: 'pcs',
+      price: 1000,
+      active: 1,
+    },
+    'data:image/jpeg;base64,YQ==',
+  );
+  const before = store.snapshot();
+  const text = csv([
+    ['kode_produk', 'nama', 'kategori', 'barcode', 'satuan', 'harga_jual', 'foto'],
+    ['KEEP-PHOTO', 'Berubah', 'Umum', '', 'pcs', 9000, 'data:image/jpeg;base64,Yg=='],
+    ['NEW-PHOTO', 'Baru', 'Umum', '', 'pcs', 2000, 'https://example.invalid/photo.jpg'],
+  ]);
+  assert.equal(previewProducts(text, store.products()).errors.length, 1);
+  assert.throws(() => importProducts(store, text), /Foto produk/);
+  assert.deepEqual(store.snapshot().tables, before.tables);
+  assert.equal(store.setting(`productPhoto:${id}`), 'data:image/jpeg;base64,YQ==');
 });

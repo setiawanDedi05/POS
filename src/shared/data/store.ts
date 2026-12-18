@@ -1,5 +1,9 @@
 import { RETAIL_CATEGORIES } from '../../feature/produk/domain/categories';
 import { productCodeBase, uniqueProductCode } from '../../feature/produk/domain/productCode';
+import {
+  MAX_PRODUCT_PHOTO_LENGTH,
+  validateProductPhoto,
+} from '../../feature/produk/domain/productPhoto';
 import { productConflict } from '../../feature/produk/domain/productValidation';
 import { RETAIL_UNITS } from '../../feature/produk/domain/units';
 import { localDay, money, quantity, required } from '../domain/money';
@@ -127,12 +131,8 @@ export class Store {
     );
   }
   saveProduct(input: Omit<Product, 'id'> & { id?: string }, photo?: string) {
-    if (
-      photo !== undefined &&
-      photo !== '' &&
-      (!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(photo) || photo.length > 133359)
-    ) {
-      throw new Error('Foto produk tidak valid atau terlalu besar.');
+    if (photo !== undefined) {
+      validateProductPhoto(photo);
     }
     const product = {
       ...input,
@@ -759,9 +759,19 @@ export function validateSnapshot(value: unknown): Snapshot {
           if (typeof v !== 'string') {
             throw new Error('Teks backup tidak valid.');
           }
+          const isProductPhoto =
+            table === 'settings' &&
+            column === 'value' &&
+            typeof row.key === 'string' &&
+            row.key.startsWith('productPhoto:');
+          if (isProductPhoto) {
+            validateProductPhoto(v);
+          }
           const max =
             column === 'value'
-              ? 2000
+              ? isProductPhoto
+                ? MAX_PRODUCT_PHOTO_LENGTH
+                : 2000
               : column === 'note' || column.endsWith('reason')
                 ? 500
                 : column === 'barcode'

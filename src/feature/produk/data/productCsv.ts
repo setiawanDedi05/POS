@@ -3,36 +3,55 @@ import { nominal, required } from '../../../shared/domain/money';
 import type { Product } from '../../../shared/domain/types';
 
 import { csv, parseCsv } from '../../../shared/domain/csvFormat';
+import { validateProductPhoto } from '../domain/productPhoto';
 
-const headers = ['kode_produk', 'nama', 'kategori', 'barcode', 'satuan', 'harga_jual'];
+const legacyHeaders = ['kode_produk', 'nama', 'kategori', 'barcode', 'satuan', 'harga_jual'];
+const headers = [...legacyHeaders, 'foto'];
+export const MAX_PRODUCT_CSV_BYTES = 32 * 1024 * 1024;
+type ImportedProduct = Omit<Product, 'id'> & { photo?: string };
 
-export const productCsv = (products: Product[]) =>
+export const productCsv = (
+  products: Product[],
+  photoForProduct: (id: string) => string = () => '',
+) =>
   csv([
     headers,
-    ...products.map((p) => [p.code, p.name, p.category, p.barcode ?? '', p.unit, p.price]),
+    ...products.map((p) => [
+      p.code,
+      p.name,
+      p.category,
+      p.barcode ?? '',
+      p.unit,
+      p.price,
+      photoForProduct(p.id),
+    ]),
   ]);
 export const templateCsv = () =>
-  csv([headers, ['CONTOH-001', 'Produk contoh', 'Umum', '', 'pcs', 10000]]);
+  csv([headers, ['CONTOH-001', 'Produk contoh', 'Umum', '', 'pcs', 10000, '']]);
 export type ProductPreview = {
-  products: Omit<Product, 'id'>[];
+  products: ImportedProduct[];
   errors: string[];
   added: number;
   updated: number;
 };
 export function previewProducts(text: string, existing: Product[]): ProductPreview {
-  const rows = parseCsv(text);
+  const rows = parseCsv(text, MAX_PRODUCT_CSV_BYTES);
   const errors: string[] = [];
-  const products: Omit<Product, 'id'>[] = [];
-  if (rows.shift()?.join(',') !== headers.join(',')) {
+  const products: ImportedProduct[] = [];
+  const columns = rows.shift()?.join(',');
+  const withPhoto = columns === headers.join(',');
+  if (!withPhoto && columns !== legacyHeaders.join(',')) {
     throw new Error('Kolom CSV tidak sesuai template.');
   }
   const codes = new Set<string>();
   for (const [i, row] of rows.entries()) {
     try {
-      if (row.length !== headers.length) {
+      if (row.length !== (withPhoto ? headers.length : legacyHeaders.length)) {
         throw new Error('Jumlah kolom tidak sesuai.');
       }
-      const [code, name, category, barcode, unit, price] = row;
+      const [code, name, category, barcode, unit, price, photoCell = ''] = row;
+      const photo = photoCell.trim();
+      validateProductPhoto(photo);
       const p = {
         code: required(code, 'Kode'),
         name: required(name, 'Nama'),
@@ -41,6 +60,7 @@ export function previewProducts(text: string, existing: Product[]): ProductPrevi
         unit: required(unit, 'Satuan', 40),
         price: nominal(price),
         active: 1,
+        ...(photo ? { photo } : {}),
       };
       if (codes.has(p.code)) {
         throw new Error('Kode berulang dalam file.');
@@ -100,6 +120,9 @@ export function importProducts(store: Store, text: string) {
         p.price,
         p.active,
       );
+      if (p.photo) {
+        store.setSetting(`productPhoto:${id}`, p.photo);
+      }
     }
   });
 }
