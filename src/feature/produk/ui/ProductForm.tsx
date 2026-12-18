@@ -16,6 +16,7 @@ import { showError } from '../../../shared/ui/showError';
 import { productConflict } from '../domain/productValidation';
 import { Barcode } from './Barcode';
 import { ProductFormLoading } from './ProductFormLoading';
+import { ProductOcr } from './ProductOcr';
 
 type ProductFormProps = {
   store: Store;
@@ -53,6 +54,7 @@ function ProductFormContent({
   onSaved,
 }: ProductFormProps) {
   const { colors, ui } = useTheme();
+  const [ocrOpen, setOcrOpen] = useState(false);
   const [manualCode, setCode] = useState<string | null>(product?.code ?? null);
   const [name, setName] = useState(product?.name ?? '');
   const [category, setCategory] = useState(product?.category ?? initialCategory ?? 'Umum');
@@ -122,6 +124,14 @@ function ProductFormContent({
   return (
     <>
       <Page>
+        {!product && (
+          <Button
+            icon="scan"
+            title="Tambah dari scan OCR"
+            variant="secondary"
+            onPress={() => setOcrOpen(true)}
+          />
+        )}
         <Text accessibilityRole="header" style={ui.heading}>
           Info produk
         </Text>
@@ -206,6 +216,9 @@ function ProductFormContent({
         </View>
         <Button icon="check" title="Simpan produk" disabled={!!conflict} onPress={submit} />
       </Page>
+      {ocrOpen && (
+        <ProductOcr onName={setName} onPrice={setPrice} onClose={() => setOcrOpen(false)} />
+      )}
     </>
   );
 }

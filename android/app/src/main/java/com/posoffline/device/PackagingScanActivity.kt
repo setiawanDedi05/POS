@@ -168,7 +168,7 @@ class PackagingScanActivity : ComponentActivity() {
         .addOnSuccessListener { result ->
           if (!stopped && !isFinishing && !isDestroyed) {
             rawText.text = result.text.take(10000).ifBlank { "Belum ada tulisan terbaca." }
-            val text = PackagingPrimaryText.read(result)
+            val text = if (intent.getBooleanExtra("allText", false)) result.text else PackagingPrimaryText.read(result)
             status.text = "Memindai produk… Tahan kemasan tetap diam."
             readings.add(text)
           }

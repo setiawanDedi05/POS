@@ -254,6 +254,13 @@ class PosDeviceModule(private val context: ReactApplicationContext) : ReactConte
   }
   @ReactMethod
   fun scanPackaging(primary: String, promise: Promise) {
+    openPackagingScanner(primary, false, promise)
+  }
+  @ReactMethod
+  fun scanProductText(primary: String, promise: Promise) {
+    openPackagingScanner(primary, true, promise)
+  }
+  private fun openPackagingScanner(primary: String, allText: Boolean, promise: Promise) {
     val activity = context.currentActivity
     if (activity == null) {
       promise.reject("CAMERA", "Aplikasi belum aktif.")
@@ -270,7 +277,7 @@ class PosDeviceModule(private val context: ReactApplicationContext) : ReactConte
       }
       scanPromise = promise
       try {
-        activity.startActivityForResult(Intent(activity, PackagingScanActivity::class.java).putExtra("primary", primary), 3106)
+        activity.startActivityForResult(Intent(activity, PackagingScanActivity::class.java).putExtra("primary", primary).putExtra("allText", allText), 3106)
       } catch (_: Exception) {
         scanPromise = null
         promise.reject("CAMERA", "Pemindai kemasan tidak dapat dibuka.")

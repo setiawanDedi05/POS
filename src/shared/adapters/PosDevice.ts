@@ -21,6 +21,7 @@ export interface DeviceAPI {
   pickTextFile(maxBytes: number): Promise<string | null>;
   saveTextFile(name: string, mime: string, text: string): Promise<boolean>;
   scanBarcode(): Promise<string | null>;
+  scanProductText(primary: string): Promise<string[] | null>;
   scanPackaging(primary: string): Promise<string[] | null>;
   listenSpeech(): Promise<string[]>;
   stopSpeech(): Promise<void>;

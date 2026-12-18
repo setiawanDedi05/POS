@@ -24,8 +24,9 @@ export async function scanProductBarcode() {
   return value;
 }
 
-export async function scanProductPackaging(primary: string) {
-  if (typeof Device.scanPackaging !== 'function') {
+export async function scanProductPackaging(primary: string, allText = false) {
+  const scan = allText ? Device.scanProductText : Device.scanPackaging;
+  if (typeof scan !== 'function') {
     throw new Error(
       'Pemindai kemasan otomatis belum tersedia. Build dan pasang APK terbaru tanpa menghapus data.',
     );
@@ -41,5 +42,5 @@ export async function scanProductPackaging(primary: string) {
       'Izin kamera belum diberikan. Cari produk secara manual atau aktifkan izin kamera.',
     );
   }
-  return Device.scanPackaging(primary);
+  return scan(primary);
 }
