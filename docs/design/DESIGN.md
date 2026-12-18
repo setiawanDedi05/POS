@@ -362,3 +362,45 @@ Aturan ini menggantikan catatan historis tentang modal form tengah dan batas 80%
 - Header pencarian tanpa label berulang, tab status versi compact (54 dp, Produk tetap 72 dp), dan filter periode kecil. Kartu transaksi diringkas menjadi nama/total, nomor transaksi, lalu jam/metode/status; sisa kasbon digabung ke label status.
 - Rentang tanggal menggantikan pemilihan satu tanggal. Kalender bottom sheet memiliki tanggal mulai/akhir, sorotan rentang, dan tombol Terapkan; tanggal akhir sebelum mulai ditolak. Memilih hari yang sama menampilkan satu hari.
 - Filter memakai batas inklusif pada `local_day` yang tersimpan, tetap digabung dengan pencarian dan status. Tidak mengubah data transaksi atau perhitungan pembayaran.
+
+
+### Laporan ringkas
+
+- Header menampilkan rentang terpilih dan ekspor CSV. Preset hari/minggu/bulan tetap memakai rentang laporan sebelumnya hingga hari ini. Rentang kustom memakai `DateRangePicker` bersama dengan Riwayat.
+- Jenis laporan memakai ConnectedTabs compact. Ringkasan penerimaan bersih dan empat metrik dipadatkan; arti kasbon terkini serta perbedaan kejadian penjualan/pembayaran/pembatalan tetap dijelaskan.
+- Grafik tetap dapat dibuka/tutup. Rincian memakai baris ringkas; baris yang punya penjualan membuka detail langsung. Ekspor, query, perhitungan uang, dan data transaksi tidak diubah.
+
+
+### Grafik utama laporan
+
+- Grafik & ringkasan menampilkan batang penjualan harian dan 5 produk terlaris. Grafik harian memakai penjualan aktif termasuk kasbon, bukan uang diterima; pembatalan dikecualikan. Maksimal 31 batang; rentang panjang diringkas per beberapa hari dengan label eksplisit. Hari tanpa penjualan tetap tampil nol. Ketuk batang untuk nominal dan jumlah transaksi tepat.
+- Produk terlaris diurutkan berdasarkan kuantitas, lalu nominal, nama, dan ID untuk hasil stabil. Data memakai snapshot baris transaksi aktif; nama sama dengan ID berbeda tidak digabung. Satuan berbeda dipisahkan. Tidak membaca stok atau menambah pengelolaan persediaan.
+- Grafik khusus jenis laporan lain tetap tersedia. Donat ringkasan juga memakai transaksi aktif dan tetap menjelaskan kasbon awal sebagai piutang. Perhitungan transaksi, query laporan, serta CSV tidak diubah.
+
+
+### Pengaturan ringkas
+
+- Ringkasan toko di atas, lalu kelompok Toko dan Keamanan Data dengan baris menu konsisten. Profil/struk diedit dalam bottom sheet; penyimpanan empat field tetap atomik melalui transaksi yang sama.
+- Backup/restore dan kunci aplikasi memakai alur sebelumnya. Waktu backup/restore serta informasi batas PIN tetap terlihat. Komponen dipisah menjadi Settings, SettingsRow, dan StoreProfileForm.
+
+
+### Profil toko & struk
+
+- Form dipisah menjadi informasi toko dan pesan struk, input lebih padat dengan placeholder. Nama wajib, alamat/telepon/pesan tetap opsional. Pratinjau identitas struk dapat dibuka tanpa menyimpan atau mencetak.
+- Tombol simpan berada pada footer tetap milik Sheet, terpisah dari konten gulir. Tinggi footer ikut pengukuran panel dan batas 85%; backdrop tetap diam. Penyimpanan tetap satu transaksi database, dengan guard ketukan ganda.
+
+
+### Foto pada template produk CSV
+
+- Template/ekspor memiliki kolom foto opsional berupa data URI JPEG base64 (bukan URL jaringan atau path file), maksimum 100 KB per foto. Template mengosongkan kolom foto; ekspor menyertakan foto tersimpan.
+- Import mendukung CSV lama enam kolom dan baru tujuh kolom. Foto kosong mempertahankan foto lama; hapus foto tetap melalui form edit. Foto baru divalidasi sebelum penyimpanan dan disimpan dalam transaksi import yang sama.
+- Batas file CSV produk menjadi 32 MiB, sesuai batas adapter file. Parser CSV umum tetap memakai batas default 2 MB. Validasi backup memberi batas khusus foto tanpa melonggarkan batas teks setting biasa.
+- Regresi penyimpanan ditambahkan untuk round-trip CSV/restore foto, kompatibilitas lama, foto kosong, dan penolakan import foto tidak valid. Belum dijalankan sesuai preferensi pengguna saat ini.
+
+
+### Warna aplikasi
+
+- Pengaturan > Tampilan > Warna aplikasi menyediakan preset, kode HEX, pratinjau primary/primary-ink, dan reset draft ke ungu default. Tema berubah setelah disimpan; primary-ink tidak diedit terpisah.
+- Tombol, ikon aktif, tab, ilustrasi, style bersama, dan grafik memakai context tema. Accent surface mengikuti primary; warna status keuangan/kategori tetap dibedakan. Tidak ada remount shell atau perubahan keranjang/PIN dari aksi warna.
+- Primary harus cukup gelap untuk kontras putih minimum 4.5:1. Setting primary ikut backup, dibaca pada startup, dan diterapkan lagi setelah restore. Warna default dipakai bila setting hilang/tidak valid.
+- Regresi token warna ditambahkan; belum dijalankan pada perangkat atau melalui tes aplikasi.
