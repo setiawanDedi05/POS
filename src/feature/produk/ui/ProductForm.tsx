@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Switch, Text, View } from 'react-native';
 import Device from '../../../shared/adapters/PosDevice';
 import { captureProductPhoto } from '../../../shared/adapters/camera';
@@ -18,6 +18,7 @@ import { showError } from '../../../shared/ui/showError';
 
 import { productConflict } from '../domain/productValidation';
 import { Barcode } from './Barcode';
+import { ProductFormLoading } from './ProductFormLoading';
 
 type ProductFormProps = {
   store: Store;
@@ -27,15 +28,40 @@ type ProductFormProps = {
   onSaved: () => void;
 };
 
-export function ProductForm({
+export function ProductForm(props: ProductFormProps) {
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    // Let the sheet and loading indicator paint before reading the catalog.
+    let secondFrame = 0;
+    const firstFrame = requestAnimationFrame(() => {
+      secondFrame = requestAnimationFrame(() => setReady(true));
+    });
+    return () => {
+      cancelAnimationFrame(firstFrame);
+      cancelAnimationFrame(secondFrame);
+    };
+  }, []);
+  return (
+    <Sheet
+      title={props.product ? 'Ubah produk' : 'Tambah produk'}
+      onClose={props.onClose}
+      busy={busy}
+    >
+      {ready ? <ProductFormContent {...props} onBusy={setBusy} /> : <ProductFormLoading />}
+    </Sheet>
+  );
+}
+
+function ProductFormContent({
   store,
   product,
   initialCategory,
   onClose,
   onSaved,
-}: ProductFormProps) {
+  onBusy,
+}: ProductFormProps & { onBusy: (busy: boolean) => void }) {
   const { colors, ui } = useTheme();
-
   const [photo, setPhoto] = useState(() =>
     product ? store.setting(`productPhoto:${product.id}`) : '',
   );
@@ -48,6 +74,7 @@ export function ProductForm({
     }
     photoLock.current = true;
     setPickingPhoto(true);
+    onBusy(true);
     try {
       if (source === 'gallery' && typeof Device?.pickProductPhoto !== 'function') {
         throw new Error(
@@ -63,6 +90,7 @@ export function ProductForm({
     } finally {
       photoLock.current = false;
       setPickingPhoto(false);
+      onBusy(false);
     }
   }
   const [manualCode, setCode] = useState<string | null>(product?.code ?? null);
@@ -135,7 +163,7 @@ export function ProductForm({
     }
   }
   return (
-    <Sheet title={product ? 'Ubah produk' : 'Tambah produk'} onClose={onClose} busy={pickingPhoto}>
+    <>
       <Page>
         <View
           style={{
@@ -171,6 +199,7 @@ export function ProductForm({
           <View style={ui.wrap}>
             <Button
               icon="packagePlus"
+              loading={pickingPhoto}
               title={pickingPhoto ? 'Memilih foto…' : photo ? 'Ganti foto' : 'Pilih foto'}
               variant="secondary"
               disabled={pickingPhoto}
@@ -303,6 +332,6 @@ export function ProductForm({
           </Page>
         </Sheet>
       )}
-    </Sheet>
+    </>
   );
 }

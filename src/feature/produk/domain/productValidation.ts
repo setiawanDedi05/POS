@@ -1,36 +1,31 @@
 import type { Product } from '../../../shared/domain/types';
-const normalized = (value: string) => value.trim().toLocaleLowerCase('id-ID');
+// Indonesian case folding does not need locale-specific mappings.
+const normalized = (value: string) => value.trim().toLowerCase();
 export function productConflict(
   products: Product[],
   input: { id?: string; name: string; code: string; barcode: string | null },
 ) {
+  const name = normalized(input.name);
+  const code = normalized(input.code);
+  const barcode = normalized(input.barcode?.trim() || input.code);
   const others = products.filter((p) => p.id !== input.id);
   const current = products.find((p) => p.id === input.id);
   if (
-    (!current || normalized(current.name) !== normalized(input.name)) &&
-    normalized(input.name) &&
-    others.some((p) => normalized(p.name) === normalized(input.name))
+    (!current || normalized(current.name) !== name) &&
+    name &&
+    others.some((p) => normalized(p.name) === name)
   ) {
     return 'Produk sudah ada. Gunakan produk yang tersedia atau nama berbeda.';
   }
   if (
-    input.code.trim() &&
-    others.some(
-      (p) =>
-        normalized(p.code) === normalized(input.code) ||
-        normalized(p.barcode ?? '') === normalized(input.code),
-    )
+    code &&
+    others.some((p) => normalized(p.code) === code || normalized(p.barcode ?? '') === code)
   ) {
     return 'Kode produk sudah digunakan.';
   }
-  const barcode = input.barcode?.trim() || input.code.trim();
   if (
     barcode &&
-    others.some(
-      (p) =>
-        normalized(p.barcode ?? '') === normalized(barcode) ||
-        normalized(p.code) === normalized(barcode),
-    )
+    others.some((p) => normalized(p.barcode ?? '') === barcode || normalized(p.code) === barcode)
   ) {
     return 'Barcode sudah digunakan produk lain.';
   }
