@@ -287,3 +287,78 @@ Validasi Transaksi terbaru: typecheck, lint, 81 tes, dan build QA mandiri lulus.
 Permintaan pengguna mengembalikan discoverability aksi katalog: Tambah produk (utama ungu) dan Kelola & cetak (sekunder berborder) selalu terlihat dalam satu baris setelah pencarian. Tombol Kategori berada di samping pencarian untuk memilih/mencari/menambah kategori. Kontrol tetap minimal 48dp, label fit satu baris pada layar sempit. Judul Produk menjadi heading biasa, bukan pemicu tersembunyi. Sheet Kelola & cetak tetap menyediakan CSV, produk nonaktif, dan cetak barcode massal. Form, aturan penghapusan, grid tiga kolom, serta bentuk/label tab kategori tidak diubah.
 
 Validasi toolbar Produk: typecheck, lint, build QA, dan pemeriksaan emulator 343/390dp lulus. Tombol Tambah produk membuka form, Kelola & cetak menampilkan Import CSV/Export/Template/produk nonaktif, cetak massal membuka layar pemilihan produk, dan Kategori dapat membuka pencarian serta form kategori baru. Tidak ada perubahan data, export/import file, atau pengiriman ke printer saat uji ini. QA build 67 terpasang tanpa reset database/PIN. Screenshot `product-toolbar-*` dan `product-manage-tools-*` berada di folder enhancement.
+
+## Menu floating Produk
+
+Sesuai arahan pengguna terbaru, toolbar Tambah produk/Kelola & cetak serta tombol Kategori di samping pencarian dipindah ke satu floating button di kanan bawah halaman Produk. Ikon utama paket bertanda tambah membedakannya dari plus di Kasir. Ketuk membuka tiga aksi radial: Tambah produk, Kelola & cetak, dan Pilih kategori produk. Ikon menjadi silang saat terbuka. Back Android, ketukan area luar, atau pemilihan aksi menutup menu. Form, CSV, filter nonaktif, cetak massal, dan pemilih kategori tetap memakai alur existing.
+
+Produk dan Kasir memakai komponen bersama `src/ui/FloatingActions.tsx`, dengan ikon utama dan posisi menu yang dapat berbeda. Kontrol utama 60dp; aksi radial 48dp. Pencarian dan grid Produk mendapat ruang kembali; padding bawah daftar 108dp memungkinkan item terakhir digeser melewati tombol floating. Isi di belakang menu Produk tidak dibaca pembaca layar selama menu terbuka. Pola tutup-menu Kasir dipertahankan melalui komponen yang sama.
+
+Validasi floating Produk: typecheck, lint, 81 tes, dan build QA mandiri lulus. Emulator 343dp memverifikasi tiga aksi Produk, form tambah, pengelolaan CSV, layar cetak massal, kategori, penutupan Back/backdrop, serta regresi empat aksi Kasir, pemilih produk dan Custom. Emulator 390dp memverifikasi ikon utama yang berbeda dan tombol silang kedua menu. Screenshot `product-floating-*` dan `shared-floating-cashier-*` berada di folder enhancement. QA build 69 terpasang tanpa reset database/PIN. Tidak ada produk disimpan, file diexport/import, atau data dikirim ke printer selama pengujian ini; perangkat fisik/TalkBack belum diuji.
+
+
+### Foto kemasan untuk katalog dan kasir
+
+- Tambah/edit produk menawarkan Kamera atau Galeri; satu foto per produk, diperkecil dan disimpan lokal bersama backup.
+- Scan di kasir menawarkan Barcode atau Foto kemasan. Foto produk juga terlihat pada keranjang.
+- Pencarian foto berjalan offline, memberi maksimal lima kandidat berdasarkan histogram warna dan susunan warna pada grid. Ini pencocokan visual awal, bukan model pengenal identitas produk.
+- Kasir wajib memilih kandidat; tidak menambah barang otomatis atau mengubah harga/checkout. Produk tanpa foto dan produk nonaktif tidak masuk kandidat. Pencarian manual tetap tersedia.
+- Hasil belum dikalibrasi pada kemasan nyata; sudut, latar, cahaya, dan varian mirip dapat mengubah urutan. Belum dilakukan tes, build, atau screenshot sesuai permintaan pengguna; integrasi kamera memerlukan APK baru.
+
+
+### Modal konsisten
+
+- Detail produk menampilkan foto tanpa tombol tambah/ganti foto; perubahan foto tetap di form edit produk.
+- Dialog konfirmasi, pilihan, informasi, dan kegagalan memakai komponen Dialog bersama: latar redup, kartu putih radius 24, judul jelas, teks nyaman, tombol minimum 48, aksi destruktif merah.
+- AppAlert mempertahankan callback dan pilihan dialog yang ada, dengan antrean agar pesan berikutnya tidak menimpa konfirmasi aktif.
+- Modal form memakai panel membulat, header dan tombol tutup konsisten, konten dapat digulir, serta penutupan tetap diblokir saat busy. Bottom sheet aksi produk mengikuti warna dan jarak yang sama.
+- Perubahan belum dijalankan melalui tes, build, atau screenshot sesuai preferensi pengguna saat ini.
+
+
+### Pembayaran: referensi checkout terbaru
+
+- Pembayaran kembali berupa halaman penuh dengan header kembali sederhana, kartu total lavender, dan metode horizontal.
+- Nominal cepat Tunai: uang pas, Rp100.000 dan Rp200.000 bila mencukupi total, tanpa duplikasi; Lainnya memfokuskan input. Metode non-tunai hanya menawarkan nominal total agar tidak melampaui tagihan.
+- Ringkasan tanpa garis per baris, pemisah sebelum sisa kasbon; saldo nol hijau. Tombol utama Selesaikan transaksi.
+- Validasi kasbon, konfirmasi manual non-tunai, checkout atomik, dan pencegahan submit ganda tetap memakai alur sebelumnya. Belum menjalankan tes, build, atau screenshot sesuai preferensi pengguna.
+
+
+### Pemilih produk kasir
+
+- Bottom sheet menyesuaikan tinggi isi hingga maksimal 80% layar; pencarian tetap di atas daftar saat digulir.
+- Baris produk memuat foto katalog atau ikon pengganti, nama, harga/satuan, kode kecil, dan tombol tambah 48 dp. Kategori menjadi header sederhana dengan jumlah produk.
+- Tidak menjalankan tes, build, atau screenshot pada iterasi ini.
+
+
+### Aturan presentasi modal (berlaku untuk iterasi berikutnya)
+
+Aturan ini menggantikan catatan historis tentang modal form tengah dan batas 80% sebelumnya.
+
+- Form, detail, dan pilihan memakai bottom sheet bersama. Tinggi mengikuti isi, maksimum 85% layar, daftar/form panjang dapat digulir. Handle terlihat, tidak ada ikon X; area luar dan kembali Android menutup sheet kecuali busy.
+- Konfirmasi hapus, kosongkan, pembatalan, dan restore tetap dialog tengah. Pesan informasi/error singkat juga boleh berupa dialog tengah.
+- Pembayaran dan laporan tetap halaman penuh. `Sheet` menyediakan `payment`/`fullScreen` untuk pengecualian ini.
+- `Page` serta list langsung memberi ukuran isi kepada `Sheet`. Susunan khusus boleh memberi `bottomHeight`, tetap dibatasi 85%.
+- Gunakan komponen bersama; jangan membuat ulang tampilan modal per fitur. Rincian implementasi dan kewajiban menjaga validasi ada di `AGENTS.md`.
+
+
+### Pemilih kategori dan satuan
+
+- Pencarian dan aksi tambah tetap di luar daftar yang digulir. Pilihan aktif diletakkan pertama dan diberi centang; kategori menampilkan jumlah produk katalog, termasuk yang nonaktif.
+- Nama baru divalidasi dan dipilih untuk form; kategori/satuan tidak ditulis ke database sampai produk disimpan (produk custom: checkout berhasil).
+- Bottom sheet mengikuti isi sampai 85% layar, tanpa X. Baris ringkas dengan ikon kecil dan target ketuk minimum 48 dp.
+
+
+### Riwayat: status dan periode terpisah
+
+- Produk dan Riwayat memakai `ConnectedTabs` bersama: tab aktif tinggi dengan outline menyambung, label satu baris, serta navigasi kiri/kanan saat overflow. Tab nonaktif Riwayat netral.
+- Status Riwayat: Semua, Lunas, Kasbon, Dibatalkan. Angka mengikuti pencarian dan periode sebelum filter status. Dibatalkan mengalahkan saldo; Kasbon berarti saldo tersisa saat ini.
+- Periode: Hari ini, Minggu ini (Senin–Minggu), Bulan ini, atau satu tanggal dari kalender bottom sheet. Daftar selalu dikelompokkan per tanggal tersimpan (`local_day`), bukan dihitung ulang dari timestamp transaksi.
+- Rentang hari memakai tanggal lokal perangkat saat ini; perhitungan kalender memakai UTC untuk aritmetika tanggal tanpa pergeseran DST. Tidak ada perubahan data transaksi.
+- Typecheck dan lint lolos; tes, build, screenshot, dan validasi perangkat belum dijalankan pada iterasi ini.
+
+
+### Riwayat ringkas dan rentang tanggal
+
+- Header pencarian tanpa label berulang, tab status versi compact (54 dp, Produk tetap 72 dp), dan filter periode kecil. Kartu transaksi diringkas menjadi nama/total, nomor transaksi, lalu jam/metode/status; sisa kasbon digabung ke label status.
+- Rentang tanggal menggantikan pemilihan satu tanggal. Kalender bottom sheet memiliki tanggal mulai/akhir, sorotan rentang, dan tombol Terapkan; tanggal akhir sebelum mulai ditolak. Memilih hari yang sama menampilkan satu hari.
+- Filter memakai batas inklusif pada `local_day` yang tersimpan, tetap digabung dengan pencarian dan status. Tidak mengubah data transaksi atau perhitungan pembayaran.

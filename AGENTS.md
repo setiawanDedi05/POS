@@ -54,3 +54,29 @@ Implementasi telah diotorisasi melalui instruksi “gas”. Stack dikoreksi peng
 - Saat menguji UI, gunakan APK mandiri atau hentikan perubahan source agar Fast Refresh tidak mengosongkan form atau mengembalikan layar PIN di tengah pengujian.
 - Backup/restore: validasi di SQLite memori; safety backup diverifikasi baca ulang sebelum penggantian non-kosong; metadata restore ikut transaksi yang sama. Instalasi bersih membuat PIN baru, lalu dapat restore tanpa backup database kosong.
 - Printer: render raster ESC/POS 384 dot, paired Classic SPP. Tidak ada perubahan finansial dari aksi cetak/share. Kegagalan/pengiriman byte tidak membuktikan kondisi kertas; kompatibilitas memerlukan perangkat fisik.
+
+
+## Aturan presentasi layar dan modal
+
+- Gunakan `src/shared/ui/Sheet.tsx` (`Sheet`) untuk form tambah/edit, detail, pemilih pelanggan/kategori/printer, scan, suara, produk custom, dan pilihan sumber foto. Default berupa bottom sheet; jangan membuat modal form tengah atau modal native terpisah untuk alur ini.
+- Tinggi bottom sheet mengikuti konten dengan maksimum 85% tinggi layar yang tersedia. Konten panjang harus dapat digulir dan tetap dapat dipakai saat keyboard terbuka. Gunakan pengukuran `Page`/list dari komponen bersama; tinggi eksplisit hanya untuk susunan khusus yang tidak dapat diukur langsung dan tetap dibatasi 85%.
+- Backdrop bottom sheet harus mengisi layar dan tetap diam, di luar panel serta area penyesuaian keyboard. Gunakan animasi hanya pada panel; jangan memakai animasi slide pada `Modal` transparan karena backdrop ikut bergeser. Hormati pengaturan kurangi gerakan perangkat.
+- Bottom sheet memakai handle dan sudut atas membulat, tanpa ikon X. Ketuk area luar atau tombol kembali Android menutup sheet. Saat operasi penyimpanan/perangkat berjalan, teruskan `busy` agar penutupan dikunci; jangan menghilangkan pembatalan sesi suara melalui handler khususnya.
+- Konfirmasi destruktif/berdampak (hapus, kosongkan keranjang, pembatalan transaksi/pembayaran, restore) tetap dialog tengah melalui `Dialog`/`ConfirmationDialog`/`AppAlert`. Pertahankan isi konfirmasi, validasi, callback, dan pencegahan aksi ganda. Pesan informasi/error singkat dapat memakai dialog tengah.
+- Pembayaran dan laporan yang memerlukan ruang luas berupa halaman penuh. Untuk workflow yang memakai `Sheet`, gunakan `payment` atau `fullScreen` secara eksplisit; jangan mengubah alur panjang menjadi bottom sheet semata-mata demi seragam.
+- Pertahankan komponen dan aturan ini untuk fitur baru. Keputusan visual tidak boleh mengubah perhitungan uang, checkout, kasbon, reversal, backup/restore, atau data/PIN perangkat.
+
+
+## Keterbacaan kode dan pre-commit
+
+- Keterbacaan developer lebih penting daripada jumlah baris. Jangan memadatkan JSX, state, handler, atau aturan bisnis menjadi satu baris demi menghemat token. Penghematan token berlaku pada komunikasi dan pembacaan, bukan format source.
+- Prettier (`.prettierrc.json`) adalah sumber format TS/TSX/JS/JSON: indentasi 2 spasi, single quote untuk JS/TS, semicolon, trailing comma, lebar acuan 100, LF. Jangan mengatur spasi secara manual untuk melawan formatter.
+- ESLint wajib: satu deklarasi variabel per statement, blok `if`/loop memakai kurung kurawal, perbandingan strict, dan import tipe yang jelas. Hindari ternary bertingkat untuk keputusan bisnis; gunakan nama variabel atau helper yang menjelaskan maksud.
+- Satu komponen utama/form/sheet per file dengan nama sesuai tanggung jawab, `Props` bernama, dan tipe callback eksplisit. Helper kecil yang hanya dipakai komponen itu boleh tetap lokal. Style besar dipisahkan ke file `*.styles.ts` di sebelah komponennya.
+- Struktur tetap `src/feature/<fitur>/{data,domain,ui}`. Komponen bersama di `src/shared/ui/<NamaKomponen>.tsx`, style bersama di `styles.ts`, token di `theme.ts`. Import dari pemilik kode langsung; jangan menghidupkan kembali barrel `shared.tsx` atau file penampung banyak form.
+- Refactor keterbacaan tidak boleh mengubah kontrak bisnis, nominal, checkout, kasbon, reversal, backup/restore, maupun data/PIN. Pisahkan perubahan perilaku dari pemindahan/format kode.
+- Gunakan `npm ci` untuk setup; script `prepare` mengaktifkan Husky. Jangan menimpa hooksPath lain tanpa memeriksa konfigurasi yang sudah ada. Dependency baru harus exact version dan lockfile ikut diperbarui.
+- Sebelum commit, Husky menjalankan `npm run precommit`: lint-staged memformat dan memperbaiki lint hanya pada file staged, lalu typecheck. Task berurutan dan perubahan unstaged disembunyikan sementara agar tidak ikut commit; mekanisme backup/restore lint-staged harus tetap aktif.
+- Jangan memakai `git add .`, `--no-stash`, atau menonaktifkan hook untuk melewati kegagalan. Periksa perubahan formatter pada staging sebelum mengulang commit. Refactor perpindahan file harus di-stage lengkap agar import pada snapshot commit tetap konsisten.
+- Perintah manual: `npm run format`, `npm run lint:fix`, `npm run check`. Hook tidak menjalankan tes aplikasi, build Android, pemasangan APK, screenshot, atau akses perangkat. Pemeriksaan tersebut tetap mengikuti scope dan instruksi pengguna.
+- Petunjuk developer dan batas otomatisasi ada di `docs/DEVELOPMENT.md`. Typecheck/lint/format tidak menggantikan pengujian perilaku atau validasi perangkat.

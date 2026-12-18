@@ -12,30 +12,46 @@ Implementasi telah diotorisasi. Stack menggunakan React Native CLI tanpa Expo se
 - Tanpa server, autentikasi online, analytics wajib, atau sinkronisasi. SQLite dan pencetakan harus bekerja dalam mode offline.
 - Modul PIN, kriptografi backup, dan Bluetooth Classic menggunakan Kotlin di aplikasi Android, terdaftar langsung sebagai React Native package. Minimum Android API 26 untuk dukungan API native yang digunakan.
 
-## 2. Pembagian kode yang direncanakan
+## 2. Pembagian kode per fitur
 
 ```text
 src/
-  app/                 navigasi, bootstrap, PIN, dependency wiring
-  ui/                  layar dan komponen UI yang sudah diimplementasikan
-  features/            pengelompokan lanjutan bila diperlukan
-    store/             profil toko
-    catalog/           kategori, produk, CSV
-    checkout/          keranjang, produk custom, pembayaran awal
-    customers/         pelanggan dan kasbon
-    history/           detail, pembatalan, cetak ulang
-    reports/           laporan dan export
-    backup/            backup dan restore
-    settings/          konfigurasi printer dan aplikasi
-  domain/              aturan uang, penjualan, pembayaran, reversal
-  data/sqlite/         koneksi, migrasi, repository, unit of work
-  adapters/            printer, file, kamera, secure storage, crypto
-  shared/              komponen dan utilitas yang benar-benar digunakan bersama
+  app/                    PosApp: navigasi dan keranjang lintas tab
+  feature/
+    autentikasi/ui/        setup toko dan buka PIN
+    beranda/ui/            dashboard dan transaksi terbaru
+    produk/
+      data/               import/export CSV produk
+      domain/             kode, barcode, kategori, satuan, pencarian, validasi
+      ui/                 katalog, form produk, cetak barcode
+    kasir/
+      data/               adapter suara dan sesi pengenalan
+      domain/             keranjang, pembayaran awal, parser suara
+      ui/                 kasir, pembayaran, pencarian kemasan
+    pelanggan/ui/         daftar dan pemilih pelanggan
+    keuangan/ui/          kasbon, pembayaran, pembatalan
+    riwayat/
+      domain/             pengelompokan riwayat dan format struk
+      ui/                 riwayat, detail transaksi, struk
+    laporan/
+      domain/             ringkasan, grafik, export laporan
+      ui/                 layar dan visual laporan
+    backup/
+      data/               alur backup dan restore
+      ui/                 form backup dan restore
+    pengaturan/ui/        konfigurasi aplikasi dan pemilih printer
+  shared/
+    data/                 koneksi SQLite, skema, Store lintas fitur
+    domain/               kontrak tipe, uang, utilitas CSV
+    adapters/             bridge native, kamera, printer
+    ui/                   tema, input, dialog, sheet, ikon, komponen bersama
 ```
 
-UI tidak menjalankan SQL atau memanggil printer langsung. Use case bisnis menjalankan repository dalam transaksi database, lalu memanggil efek eksternal setelah commit bila diperlukan.
+Setiap fitur memakai lapisan `data`, `domain`, dan `ui` sesuai kebutuhan; tidak ada folder kosong atau re-export untuk mempertahankan struktur lama. Import menggunakan lokasi pemilik kode secara langsung. Utilitas CSV umum dipisahkan dari import/export produk agar laporan tidak bergantung pada data fitur Produk.
 
-Implementasi UI saat ini ada di `src/ui/`: `PosApp`, `Catalog`, `Cashier`, `Customers`, `History`, dan komponen bersama. Keranjang dimiliki `PosApp` agar pindah tab tidak membuang draft. Rencana pengelompokan fitur di atas tidak mewajibkan membuat folder kosong atau memindahkan kode tanpa kebutuhan.
+`App.tsx` hanya merangkai safe area, status bar, Login, dan host dialog. Keranjang tetap dimiliki `src/app/PosApp.tsx` agar pindah tab tidak membuang draft. Database dan Store tetap terpusat di `shared/data` karena checkout, kasbon, reversal, serta restore memerlukan satu transaksi lintas tabel. Pemindahan ini tidak mengubah skema atau isi database.
+
+Aturan keterbacaan, kepemilikan komponen, formatter, dan hook commit dijelaskan di [DEVELOPMENT.md](DEVELOPMENT.md). Form dan detail besar memiliki file masing-masing; komponen bersama diimpor langsung dari file pemiliknya.
 
 ## 3. Model data awal
 

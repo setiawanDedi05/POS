@@ -96,7 +96,7 @@ APK mandiri tanpa Metro: `npm run build:offline -- -PreactNativeArchitectures=ar
 
 ### Tema Claymorphism
 
-Tema lavender, mint, dan peach diterapkan pada login, dashboard, kasir, katalog, pelanggan, riwayat, laporan, pengaturan, serta modal. Ikon vektor lokal dan ikon launcher baru bekerja offline. Token warna/bayangan berada di `src/ui/theme.ts`; komponen bersama di `src/ui/shared.tsx`. Barcode dan struk cetak tetap hitam-putih. Pratinjau dan hasil validasi desain tersedia di [docs/design/README.md](docs/design/README.md); screenshot memakai data contoh terpisah.
+Tema lavender, mint, dan peach diterapkan pada login, dashboard, kasir, katalog, pelanggan, riwayat, laporan, pengaturan, serta modal. Ikon vektor lokal dan ikon launcher baru bekerja offline. Token warna/bayangan berada di `src/shared/ui/theme.ts`; komponen bersama di `src/shared/ui/`. Barcode dan struk cetak tetap hitam-putih. Pratinjau dan hasil validasi desain tersedia di [docs/design/README.md](docs/design/README.md); screenshot memakai data contoh terpisah.
 
 ### Cetak barcode produk
 
@@ -111,3 +111,8 @@ Pengiriman printer portabel memakai paket maksimal 256 byte, jeda 30 ms dan rast
 ### Versi APK otomatis
 
 `versionName` mengikuti `version` di package.json (contoh `1.0.0`). Skrip `build:android`, `build:offline`, `build:qa`, dan `build:qa:offline` otomatis menaikkan `versionCode` di `android/build-version.json` satu kali setiap pemanggilan. Contoh: `1.0.0 (2)`, berikutnya `1.0.0 (3)`. QA tetap memiliki suffix `-qa`. Nomor yang sudah dialokasikan tetap terpakai jika build gagal agar tidak dipakai ulang. Commit file counter bersama perubahan rilis; jangan turunkan nilainya. Test, bundle JS, `npm run android`, dan Gradle langsung memakai versi saat ini tanpa menaikkannya.
+
+
+## Workflow developer
+
+Panduan struktur fitur, format kode, editor, dan pre-commit ada di [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Jalankan `npm ci` untuk mengaktifkan hook, lalu `npm run check` sebelum review. Hook melakukan format/lint staged dan typecheck; tidak menjalankan tes aplikasi atau build Android.

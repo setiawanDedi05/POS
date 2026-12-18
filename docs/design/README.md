@@ -46,7 +46,7 @@ Tema menggunakan lavender, mint, dan peach dengan bentuk membulat, sorotan putih
 | Peach | `#FBE6D8` |
 | Pembatalan/error | `#A43D59` |
 
-Token dan bayangan ada di `src/ui/theme.ts`; komponen bersama ada di `src/ui/shared.tsx`; ikon 24×24 menggunakan ketebalan garis konsisten di `src/ui/Icon.tsx`. Native dialog/scanner dan ikon launcher mengikuti palet yang sama. Inset shadow tampil pada Android 10+; perangkat lama memakai warna, border membulat, dan elevation sebagai fallback.
+Token dan bayangan ada di `src/shared/ui/theme.ts`; komponen bersama ada di `src/shared/ui/`; ikon 24×24 menggunakan ketebalan garis konsisten di `src/shared/ui/Icon.tsx`. Native dialog/scanner dan ikon launcher mengikuti palet yang sama. Inset shadow tampil pada Android 10+; perangkat lama memakai warna, border membulat, dan elevation sebagai fallback.
 
 ## Cakupan
 
