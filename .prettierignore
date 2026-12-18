@@ -1,0 +1,10 @@
+node_modules/
+android/
+.agents/
+.claude/
+.husky/_/
+coverage/
+package-lock.json
+*.bundle
+*.apk
+*.aab

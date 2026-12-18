@@ -1,4 +1,35 @@
-# Claymorphism POS
+# Desain POS
+
+Desain aktif menggunakan permukaan netral dan aksen hijau tua. Token dan aturan ada di [DESIGN.md](DESIGN.md), arah perubahan ada di [REFINEMENT.md](REFINEMENT.md).
+
+## Verifikasi perapian — 15 Desember 2026
+
+- `npm run typecheck`, `npm run lint`, `npm test` (72 tes), dan `npm run bundle:android` lulus.
+- APK mandiri QA build 16 (1.0.2) berhasil dibangun dengan arsitektur arm64-v8a dan suffix `.qatest.design`.
+- Emulator Vivo_v15 Android API 37: 1080×2340 px, density 420 (411 dp) dan 504 (343 dp), font scale bawaan. Screenshot berikut berasal dari paket terpisah `com.posoffline.qatest.design`, memakai fixture Toko Senja, Kopi susu Rp15.000, Budi Santoso, dan satu transaksi tunai dummy Rp15.000.
+- Produk ditambah melalui form; pemilih produk, perubahan jumlah, ringkasan pembayaran, penyimpanan transaksi, navigasi riwayat, daftar pelanggan, serta buka/tutup grafik diperiksa melalui UI. Pemeriksaan 411 dp sempat memakai keranjang 2 barang Rp30.000; setelah Activity restart, pemeriksaan 343 dp memakai 1 barang Rp15.000.
+- Aplikasi utama, QA lama, dan perangkat fisik tidak dipasang atau diubah. Regresi uang, checkout, kasbon, reversal, import, restore, dan pembentukan struk tercakup suite tes. Operasi backup/restore dan cetak/share tidak dijalankan lewat UI pada pemeriksaan desain ini. Suara/kamera fisik, font besar, dark theme, dan seluruh kombinasi data panjang belum diverifikasi.
+
+| Layar | Normal | 343 dp |
+|---|---|---|
+| Beranda | [Screenshot](refined-dashboard.png) | [Screenshot](refined-compact-dashboard.png) |
+| Kasir | [Screenshot](refined-cashier.png) | [Screenshot](refined-compact-cashier.png) |
+| Pembayaran | [Screenshot](refined-payment.png) | [Atas](refined-compact-payment.png), [aksi simpan](refined-compact-payment-bottom.png) |
+| Produk | [Screenshot](refined-catalog.png) | [Screenshot](refined-compact-catalog.png) |
+| Form produk | [Screenshot](refined-product-form.png) | [Form](refined-compact-product-form.png), [switch & simpan](refined-compact-product-switch.png) |
+| Pengelolaan file/cetak | [Screenshot](refined-manage.png) | — |
+| Pelanggan | — | [Screenshot](refined-compact-customers.png) |
+| Riwayat/detail | — | [Daftar](refined-compact-history.png), [detail](refined-compact-sale.png) |
+| Laporan | [Atas](refined-reports.png), [rincian](refined-reports-detail.png), [grafik](refined-charts.png) | [Screenshot](refined-compact-reports.png) |
+| Setup/PIN | [Setup](refined-setup.png) | [PIN](refined-compact-login.png) |
+
+Pemeriksaan akhir independen: **ship untuk scope perapian UI**, berdasarkan diff dan screenshot emulator. Tidak ada temuan material tersisa; bukan verifikasi perangkat fisik.
+
+## Arsip sebelum perapian
+
+Bagian berikut mendokumentasikan tampilan lama. Hasil validasi dan screenshot di bagian ini berasal dari implementasi sebelumnya.
+
+### Claymorphism POS
 
 Tema menggunakan lavender, mint, dan peach dengan bentuk membulat, sorotan putih, bayangan luar lembut, dan bayangan inset. Tampilan memakai komponen native React Native serta ikon SVG lokal, tanpa gambar/font jaringan.
 
@@ -15,7 +46,7 @@ Tema menggunakan lavender, mint, dan peach dengan bentuk membulat, sorotan putih
 | Peach | `#FBE6D8` |
 | Pembatalan/error | `#A43D59` |
 
-Token dan bayangan ada di `src/ui/theme.ts`; komponen bersama ada di `src/ui/shared.tsx`; ikon 24×24 menggunakan ketebalan garis konsisten di `src/ui/Icon.tsx`. Native dialog/scanner dan ikon launcher mengikuti palet yang sama. Inset shadow tampil pada Android 10+; perangkat lama memakai warna, border membulat, dan elevation sebagai fallback.
+Token dan bayangan ada di `src/shared/ui/theme.ts`; komponen bersama ada di `src/shared/ui/`; ikon 24×24 menggunakan ketebalan garis konsisten di `src/shared/ui/Icon.tsx`. Native dialog/scanner dan ikon launcher mengikuti palet yang sama. Inset shadow tampil pada Android 10+; perangkat lama memakai warna, border membulat, dan elevation sebagai fallback.
 
 ## Cakupan
 

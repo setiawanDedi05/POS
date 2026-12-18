@@ -37,3 +37,13 @@ coverage/
 
 # Temporary lock for automatic Android build numbering
 android/build-version.json.lock
+
+.agents/
+.claude/
+skills-lock.json
+
+docs/design/*.png
+docs/design/screens/*.png
+docs/design/enhancement/*.png
+
+*.html
