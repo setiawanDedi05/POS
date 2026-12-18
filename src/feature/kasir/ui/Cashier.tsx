@@ -389,7 +389,7 @@ export function Cashier({ store, cart, onCart, checkoutKey, onComplete, onChange
               [
                 {
                   title: 'Foto kemasan',
-                  description: 'Pindai kemasan otomatis lewat kamera.',
+                  description: 'Cari produk dari tulisan kemasan.',
                   icon: 'camera',
                   run: () => {
                     setScanOptions(false);

@@ -6,7 +6,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.Matrix
+import android.os.Handler
+import android.os.Looper
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.Gravity
@@ -14,6 +15,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.camera.core.CameraSelector
@@ -25,24 +27,32 @@ import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.concurrent.Executors
 
 class PackagingScanActivity : ComponentActivity() {
-  companion object {
-    private const val FRAME_INTERVAL_MS = 400L
-    // Keep photo payload out of Intent extras and release it after the scan result.
-    @Volatile var photos: List<String>? = null
-  }
-
   private val executor = Executors.newSingleThreadExecutor()
   private var provider: ProcessCameraProvider? = null
-  private var candidates = emptyList<EmbeddingSearch.Candidate>()
-  private var matcher: ProductPhotoMatcher? = null
+  private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+  private val processing = java.util.concurrent.atomic.AtomicBoolean(false)
   @Volatile private var stopped = false
   private var lastFrame = 0L
   private lateinit var status: TextView
-  private lateinit var choose: Button
-  private var matches = intArrayOf()
+  private lateinit var rawText: TextView
+  private val readings = PackagingScanReadings()
+  private val handler = Handler(Looper.getMainLooper())
+  private val timeout = Runnable {
+    if (!stopped && !isFinishing && !isDestroyed) {
+      complete()
+    }
+  }
+
+  private fun startTimeout() {
+    handler.removeCallbacks(timeout)
+    handler.postDelayed(timeout, 3000L)
+  }
 
   private fun fail(message: String) {
     if (isFinishing || isDestroyed) return
@@ -50,9 +60,12 @@ class PackagingScanActivity : ComponentActivity() {
     finish()
   }
 
-  private fun complete(indices: IntArray) {
+  private fun complete() {
     if (isFinishing || isDestroyed) return
-    setResult(Activity.RESULT_OK, Intent().putExtra("indices", indices))
+    stopped = true
+    handler.removeCallbacks(timeout)
+    provider?.unbindAll()
+    setResult(Activity.RESULT_OK, Intent().putStringArrayListExtra("readings", readings.snapshot()))
     finish()
   }
 
@@ -60,11 +73,6 @@ class PackagingScanActivity : ComponentActivity() {
     super.onCreate(state)
     if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
       fail("Izin kamera belum diberikan.")
-      return
-    }
-    val source = photos
-    if (source.isNullOrEmpty()) {
-      fail("Belum ada foto katalog. Tambahkan foto produk terlebih dahulu.")
       return
     }
     val primary = runCatching {
@@ -80,31 +88,38 @@ class PackagingScanActivity : ComponentActivity() {
       setBackgroundColor(0xED201C2B.toInt())
     }
     status = TextView(this).apply {
-      text = "Menyiapkan pemindai kemasan…"
+      text = "Menyiapkan kamera…"
       textSize = 16f
+      maxLines = 2
       gravity = Gravity.CENTER
       setTextColor(Color.WHITE)
     }
     controls.addView(status, LinearLayout.LayoutParams(-1, -2))
     controls.addView(TextView(this).apply {
-      text = "Tampilkan satu kemasan secara utuh dan jelas. Hasil tetap perlu dipilih."
+      text = "Tahan satu kemasan tetap di tengah kamera. Hasil akan muncul otomatis."
       textSize = 13f
       gravity = Gravity.CENTER
       setTextColor(0xFFE0DDE7.toInt())
       setPadding(0, (8 * density).toInt(), 0, (8 * density).toInt())
     }, LinearLayout.LayoutParams(-1, -2))
-    choose = Button(this).apply {
-      text = "Lihat kandidat"
-      isAllCaps = false
-      isEnabled = false
-      minHeight = (48 * density).toInt()
+    controls.addView(TextView(this).apply {
+      text = "OCR mentah"
+      textSize = 12f
+      setTextColor(0xFFE0DDE7.toInt())
+    }, LinearLayout.LayoutParams(-1, -2))
+    rawText = TextView(this).apply {
+      text = "Belum ada tulisan terbaca."
+      textSize = 13f
       setTextColor(Color.WHITE)
-      backgroundTintList = android.content.res.ColorStateList.valueOf(primary)
-      setOnClickListener { complete(matches) }
+      setPadding(0, (6 * density).toInt(), 0, (6 * density).toInt())
     }
-    controls.addView(choose, LinearLayout.LayoutParams(-1, -2))
+    val rawScroll = ScrollView(this).apply { addView(rawText) }
+    val rawHeight = minOf((120 * density).toInt(), (resources.displayMetrics.heightPixels * 0.18).toInt())
+    controls.addView(rawScroll, LinearLayout.LayoutParams(-1, rawHeight))
     controls.addView(Button(this).apply {
       text = "Batal"
+      setTextColor(Color.WHITE)
+      backgroundTintList = android.content.res.ColorStateList.valueOf(primary)
       isAllCaps = false
       minHeight = (48 * density).toInt()
       setOnClickListener { finish() }
@@ -116,21 +131,7 @@ class PackagingScanActivity : ComponentActivity() {
       insets
     }
     setContentView(root)
-    executor.execute {
-      try {
-        val preparedMatcher = ProductPhotoMatcher(this)
-        matcher = preparedMatcher
-        candidates = preparedMatcher.prepare(source) { stopped }
-        runOnUiThread {
-          if (!isFinishing && !isDestroyed) {
-            if (candidates.isEmpty()) fail("Foto katalog tidak dapat dibaca. Pilih ulang foto produk.")
-            else status.text = "Arahkan kemasan ke tengah kamera"
-          }
-        }
-      } catch (_: Exception) {
-        runOnUiThread { fail("Pemindai kemasan tidak dapat disiapkan. Gunakan pencarian manual.") }
-      }
-    }
+    status.text = "Arahkan satu kemasan ke tengah kamera"
     val future = ProcessCameraProvider.getInstance(this)
     future.addListener({
       if (isFinishing || isDestroyed) return@addListener
@@ -145,6 +146,7 @@ class PackagingScanActivity : ComponentActivity() {
         analysis.setAnalyzer(executor, ::analyze)
         cameraProvider.unbindAll()
         cameraProvider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, cameraPreview, analysis)
+        startTimeout()
       } catch (_: Exception) {
         fail("Kamera tidak tersedia. Anda tetap dapat mencari produk secara manual.")
       }
@@ -152,49 +154,61 @@ class PackagingScanActivity : ComponentActivity() {
   }
 
   private fun analyze(proxy: ImageProxy) {
-    try {
-      val now = SystemClock.elapsedRealtime()
-      if (isFinishing || isDestroyed || candidates.isEmpty() || now - lastFrame < FRAME_INTERVAL_MS) return
-      lastFrame = now
-      val bitmap = proxy.toBitmap()
-      try {
-        val matrix = Matrix().apply { postRotate(proxy.imageInfo.rotationDegrees.toFloat()) }
-        val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
-        try {
-          val activeMatcher = matcher ?: return
-          // Match the whole image, as gallery matching does; a center crop can cut off packaging.
-          val ranking = EmbeddingSearch.rank(activeMatcher.features(rotated), candidates)
-          val recognized = EmbeddingSearch.recognized(ranking)
-          val indices = ranking.map { it.index }.toIntArray()
-          runOnUiThread {
-            if (!isFinishing && !isDestroyed) {
-              matches = indices
-              choose.isEnabled = true
-              status.text = "Belum ada kemasan yang cocok. Tampilkan produk utuh dan sesuaikan cahaya."
-              if (recognized) complete(indices)
-            }
-          }
-        } finally {
-          if (rotated !== bitmap) rotated.recycle()
-        }
-      } finally {
-        bitmap.recycle()
-      }
-    } catch (_: Exception) {
-      runOnUiThread { fail("Kemasan belum dapat dipindai. Coba lagi atau gunakan pencarian manual.") }
-    } finally {
+    val now = SystemClock.elapsedRealtime()
+    if (stopped || now - lastFrame < 500L || !processing.compareAndSet(false, true)) {
       proxy.close()
+      return
     }
+    lastFrame = now
+    var bitmap: Bitmap? = null
+    try {
+      val frame = proxy.toBitmap()
+      bitmap = frame
+      recognizer.process(InputImage.fromBitmap(frame, proxy.imageInfo.rotationDegrees))
+        .addOnSuccessListener { result ->
+          if (!stopped && !isFinishing && !isDestroyed) {
+            rawText.text = result.text.take(10000).ifBlank { "Belum ada tulisan terbaca." }
+            val text = PackagingPrimaryText.read(result)
+            status.text = "Memindai produk… Tahan kemasan tetap diam."
+            readings.add(text)
+          }
+        }
+        .addOnFailureListener {
+          if (!stopped) fail("Tulisan belum dapat dibaca. Coba lagi atau cari produk manual.")
+        }
+        .addOnCompleteListener {
+          frame.recycle()
+          proxy.close()
+          processing.set(false)
+          if (stopped) recognizer.close()
+        }
+    } catch (_: Exception) {
+      bitmap?.recycle()
+      proxy.close()
+      processing.set(false)
+      runOnUiThread { fail("Kemasan belum dapat dipindai. Coba lagi atau cari produk manual.") }
+    }
+  }
+
+  override fun onStart() {
+    super.onStart()
+    if (provider != null && !stopped) {
+      readings.clear()
+      rawText.text = "Belum ada tulisan terbaca."
+      startTimeout()
+    }
+  }
+
+  override fun onStop() {
+    handler.removeCallbacks(timeout)
+    super.onStop()
   }
 
   override fun onDestroy() {
     stopped = true
+    handler.removeCallbacks(timeout)
     provider?.unbindAll()
-    executor.execute {
-      matcher?.close()
-      matcher = null
-      candidates = emptyList()
-    }
+    if (!processing.get()) recognizer.close()
     executor.shutdown()
     super.onDestroy()
   }

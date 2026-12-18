@@ -42,14 +42,11 @@ export async function captureProductPhoto() {
   return Device.captureProductPhoto();
 }
 
-export async function scanProductPackaging(photos: string[], primary: string) {
+export async function scanProductPackaging(primary: string) {
   if (typeof Device.scanPackaging !== 'function') {
     throw new Error(
       'Pemindai kemasan otomatis belum tersedia. Build dan pasang APK terbaru tanpa menghapus data.',
     );
-  }
-  if (!photos.length) {
-    throw new Error('Tambahkan foto produk ke katalog sebelum memindai kemasan.');
   }
   const permission = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA, {
     title: 'Kamera untuk scan kemasan',
@@ -62,5 +59,5 @@ export async function scanProductPackaging(photos: string[], primary: string) {
       'Izin kamera belum diberikan. Cari produk secara manual atau aktifkan izin kamera.',
     );
   }
-  return Device.scanPackaging(photos, primary);
+  return Device.scanPackaging(primary);
 }

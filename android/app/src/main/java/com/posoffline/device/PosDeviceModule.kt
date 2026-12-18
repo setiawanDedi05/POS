@@ -56,14 +56,11 @@ class PosDeviceModule(private val context: ReactApplicationContext) : ReactConte
       if (requestCode == 3106) {
         val pending = scanPromise ?: return
         scanPromise = null
-        PackagingScanActivity.photos = null
         val error = data?.getStringExtra("error")
         if (error != null) {
           pending.reject("CAMERA", error)
         } else if (resultCode == Activity.RESULT_OK) {
-          val result = Arguments.createArray()
-          data?.getIntArrayExtra("indices")?.forEach { result.pushInt(it) }
-          pending.resolve(result)
+          pending.resolve(Arguments.fromList(data?.getStringArrayListExtra("readings") ?: emptyList<String>()))
         } else {
           pending.resolve(null)
         }
@@ -88,6 +85,14 @@ class PosDeviceModule(private val context: ReactApplicationContext) : ReactConte
         async(pending) {
           ProductPhotos.read(context, uri)
         }
+        return
+      }
+      if (requestCode == 3107) {
+        val pending = filePromise ?: return
+        filePromise = null
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) pending.resolve(null)
+        else recognizePackaging(uri, pending)
         return
       }
       if (requestCode == 3102 || requestCode == 3103) {
@@ -140,7 +145,6 @@ class PosDeviceModule(private val context: ReactApplicationContext) : ReactConte
   }
   override fun invalidate() {
     context.removeActivityEventListener(activityListener)
-    PackagingScanActivity.photos = null
     scanPromise?.reject("CAMERA", "Pemindaian dihentikan."); scanPromise = null
     filePromise?.reject("FILE", "Pemilihan file dihentikan."); filePromise = null; fileText = null
     mainHandler.post { try { speechRecognizer?.cancel() } catch (_: Exception) {}; finishVoice(error = "Pengenalan suara dihentikan.") }
@@ -271,17 +275,10 @@ class PosDeviceModule(private val context: ReactApplicationContext) : ReactConte
     }
   }
   @ReactMethod
-  fun scanPackaging(photos: ReadableArray, primary: String, promise: Promise) {
+  fun scanPackaging(primary: String, promise: Promise) {
     val activity = context.currentActivity
     if (activity == null) {
       promise.reject("CAMERA", "Aplikasi belum aktif.")
-      return
-    }
-    val source = try {
-      require(photos.size() > 0) { "Belum ada foto katalog untuk dipindai." }
-      (0 until photos.size()).map { photos.getString(it) ?: error("Foto katalog tidak valid.") }
-    } catch (error: Exception) {
-      promise.reject("CAMERA", DeviceErrors.message(error))
       return
     }
     activity.runOnUiThread {
@@ -293,13 +290,11 @@ class PosDeviceModule(private val context: ReactApplicationContext) : ReactConte
         promise.reject("CAMERA", "Izin kamera belum diberikan.")
         return@runOnUiThread
       }
-      PackagingScanActivity.photos = source
       scanPromise = promise
       try {
         activity.startActivityForResult(Intent(activity, PackagingScanActivity::class.java).putExtra("primary", primary), 3106)
       } catch (_: Exception) {
         scanPromise = null
-        PackagingScanActivity.photos = null
         promise.reject("CAMERA", "Pemindai kemasan tidak dapat dibuka.")
       }
     }
@@ -323,16 +318,24 @@ class PosDeviceModule(private val context: ReactApplicationContext) : ReactConte
       } catch (_: Exception) { filePromise = null; captureFile?.delete(); captureFile = null; promise.reject("CAMERA", "Kamera tidak dapat dibuka. Gunakan galeri atau periksa aplikasi kamera perangkat.") }
     }
   }
-  @ReactMethod
-  fun matchProductPhotos(photo: String, candidates: ReadableArray, promise: Promise) {
-    val photos = (0 until candidates.size()).map { candidates.getString(it) ?: "" }
-    async(promise) {
-      val result = Arguments.createArray()
-      ProductPhotoMatcher(context).use { matcher ->
-        matcher.rank(photo, photos).forEach { result.pushInt(it) }
-      }
-      result
+  private fun recognizePackaging(uri: android.net.Uri, promise: Promise) {
+    val recognizer = com.google.mlkit.vision.text.TextRecognition.getClient(
+      com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS,
+    )
+    try {
+      val image = com.google.mlkit.vision.common.InputImage.fromFilePath(context, uri)
+      recognizer.process(image)
+        .addOnSuccessListener { promise.resolve(PackagingPrimaryText.read(it)) }
+        .addOnFailureListener { promise.reject("OCR", "Foto belum dapat dibaca. Coba foto lain.") }
+        .addOnCompleteListener { recognizer.close() }
+    } catch (_: Exception) {
+      recognizer.close()
+      promise.reject("OCR", "Foto tidak dapat dibaca.")
     }
+  }
+  @ReactMethod
+  fun pickPackagingText(promise: Promise) {
+    openDocument(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 3107, null, 0, promise)
   }
   @ReactMethod
   fun pickProductPhoto(promise: Promise) {

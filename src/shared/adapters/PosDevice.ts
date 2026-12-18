@@ -18,12 +18,12 @@ export interface DeviceAPI {
   shareReceipt(lines: string[], format: 'pdf' | 'png'): Promise<void>;
   newId(): string;
   captureProductPhoto(): Promise<string | null>;
-  matchProductPhotos(photo: string, candidates: string[]): Promise<number[]>;
   pickProductPhoto(): Promise<string | null>;
+  pickPackagingText(): Promise<string | null>;
   pickTextFile(maxBytes: number): Promise<string | null>;
   saveTextFile(name: string, mime: string, text: string): Promise<boolean>;
   scanBarcode(): Promise<string | null>;
-  scanPackaging(photos: string[], primary: string): Promise<number[] | null>;
+  scanPackaging(primary: string): Promise<string[] | null>;
   listenSpeech(): Promise<string[]>;
   stopSpeech(): Promise<void>;
   cancelSpeech(): Promise<void>;

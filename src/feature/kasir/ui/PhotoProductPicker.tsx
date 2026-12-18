@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Device from '../../../shared/adapters/PosDevice';
 import { scanProductPackaging } from '../../../shared/adapters/camera';
 import type { Store } from '../../../shared/data/store';
@@ -11,6 +11,7 @@ import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
 import { useTheme } from '../../../shared/ui/ThemeProvider';
 import { showError } from '../../../shared/ui/showError';
+import { matchPackagingReadings } from '../domain/packagingText';
 
 type PhotoProductPickerProps = {
   store: Store;
@@ -27,25 +28,13 @@ export function PhotoProductPicker({
 }: PhotoProductPickerProps) {
   const { ui, colors } = useTheme();
 
-  const [photo, setPhoto] = useState('');
   const [results, setResults] = useState<Product[]>([]);
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
   const lock = useRef(false);
   const started = useRef(false);
   const mounted = useRef(true);
-  const catalog = useMemo(() => {
-    const photoIds = store.productPhotoIds();
-    return store
-      .products()
-      .filter((product) => photoIds.has(product.id))
-      .map((product) => ({ product, photo: store.setting(`productPhoto:${product.id}`) }))
-      .filter((item) => item.photo);
-  }, [store]);
-  const photosById = useMemo(
-    () => new Map(catalog.map((item) => [item.product.id, item.photo])),
-    [catalog],
-  );
+  const catalog = useMemo(() => store.products(), [store]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -60,52 +49,20 @@ export function PhotoProductPicker({
       lock.current = true;
       setBusy(true);
       try {
-        let indices: number[] | null;
-        if (source === 'camera') {
-          indices = await scanProductPackaging(
-            catalog.map((item) => item.photo),
-            colors.primary,
-          );
-          if (indices === null) {
-            if (mounted.current) {
-              onClose();
-            }
-            return;
-          }
-          if (!mounted.current) {
-            return;
-          }
-          setPhoto('');
-        } else {
-          if (
-            typeof Device.matchProductPhotos !== 'function' ||
-            typeof Device.pickProductPhoto !== 'function'
-          ) {
-            throw new Error(
-              'Pencocokan foto belum tersedia. Build dan pasang APK terbaru tanpa menghapus data.',
-            );
-          }
-          const value = await Device.pickProductPhoto();
-          if (!value || !mounted.current) {
-            return;
-          }
-          indices = await Device.matchProductPhotos(
-            value,
-            catalog.map((item) => item.photo),
-          );
-          if (!mounted.current) {
-            return;
-          }
-          setPhoto(value);
-        }
+        const readings =
+          source === 'camera'
+            ? await scanProductPackaging(colors.primary)
+            : await Device.pickPackagingText().then((text) => (text === null ? null : [text]));
         if (!mounted.current) {
           return;
         }
-        setResults(
-          indices
-            .filter((index) => Number.isInteger(index) && index >= 0 && index < catalog.length)
-            .map((index) => catalog[index].product),
-        );
+        if (readings === null) {
+          if (source === 'camera') {
+            onClose();
+          }
+          return;
+        }
+        setResults(matchPackagingReadings(readings, catalog));
         setSearched(true);
       } catch (error) {
         if (mounted.current) {
@@ -134,23 +91,14 @@ export function PhotoProductPicker({
           <Card tone="lavender">
             <Text style={ui.heading}>Arahkan satu kemasan ke kamera</Text>
             <Text style={ui.muted}>
-              Kamera menutup otomatis saat kemasan terbaca, lalu periksa produk sebelum memilih.
+              Tahan satu kemasan tetap di tengah kamera. Kandidat produk muncul otomatis setelah
+              beberapa detik.
             </Text>
           </Card>
         )}
-        {photo && (
-          <Image
-            accessibilityLabel="Foto kemasan yang dicari"
-            source={{ uri: photo }}
-            resizeMode="contain"
-            style={{ height: 180, borderRadius: 16, backgroundColor: colors.paper }}
-          />
-        )}
         {searched && (
           <>
-            <Text style={ui.heading}>
-              {results.length ? 'Kandidat paling mirip' : 'Belum ada kandidat'}
-            </Text>
+            <Text style={ui.heading}>{results.length ? 'Pilih produk' : 'Belum ada kandidat'}</Text>
             <Text style={ui.muted}>Periksa nama, varian, ukuran, dan harga sebelum memilih.</Text>
           </>
         )}
@@ -167,12 +115,6 @@ export function PhotoProductPicker({
             }}
             style={({ pressed }) => [ui.card, ui.row, pressed && ui.pressed]}
           >
-            <Image
-              accessibilityLabel={`Foto ${product.name}`}
-              source={{ uri: photosById.get(product.id) ?? '' }}
-              resizeMode="contain"
-              style={{ width: 64, height: 70, borderRadius: 10 }}
-            />
             <View style={[ui.fill, { gap: 4 }]}>
               <Text style={ui.productName}>{product.name}</Text>
               <Text style={ui.muted}>
@@ -204,9 +146,9 @@ export function PhotoProductPicker({
           </>
         ) : (
           <Card>
-            <Text style={ui.heading}>Belum ada foto produk</Text>
+            <Text style={ui.heading}>Belum ada produk</Text>
             <Text style={ui.muted}>
-              Tambahkan foto pada menu tambah atau edit produk sebelum mencari melalui kemasan.
+              Tambahkan produk dengan nama, varian, dan ukuran yang lengkap sebelum scan kemasan.
             </Text>
           </Card>
         )}

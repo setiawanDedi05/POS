@@ -78,10 +78,6 @@ def appPackage = new groovy.json.JsonSlurper().parse(file("../../package.json"))
 def buildVersion = new groovy.json.JsonSlurper().parse(file("../build-version.json"))
 
 android {
-    androidResources {
-        noCompress += 'tflite'
-    }
-
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
@@ -125,19 +121,12 @@ android {
     }
 }
 
-repositories {
-    exclusiveContent {
-        forRepository { google() }
-        filter { includeGroup 'com.google.mediapipe' }
-    }
-}
-
 dependencies {
     implementation 'androidx.camera:camera-camera2:1.7.0'
     implementation 'androidx.camera:camera-lifecycle:1.7.0'
     implementation 'androidx.camera:camera-view:1.7.0'
     implementation 'com.google.mlkit:barcode-scanning:17.3.0'
-    implementation 'com.google.mediapipe:tasks-vision:0.10.35'
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
     testImplementation 'junit:junit:4.13.2'
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
