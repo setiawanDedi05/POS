@@ -122,13 +122,15 @@ export class Store {
       codes.map((p) => p.code),
     );
   }
-  products(search = '', includeInactive = false) {
+  products(search = '', includeInactive = false, options: { includeCategory?: boolean } = {}) {
     return this.db.getAllSync<Product>(
-      'SELECT * FROM products WHERE (active=1 OR ?=1) AND (name LIKE ? OR code LIKE ? OR barcode=?) ORDER BY name,id',
+      'SELECT * FROM products WHERE (active=1 OR ?=1) AND (name LIKE ? OR code LIKE ? OR barcode=? OR (?=1 AND category LIKE ?)) ORDER BY name,id',
       includeInactive ? 1 : 0,
       `%${search}%`,
       `%${search}%`,
       search,
+      options.includeCategory ? 1 : 0,
+      `%${search}%`,
     );
   }
   productsForBarcode(value: string) {

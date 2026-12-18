@@ -19,7 +19,7 @@ export function ProductPicker({ store, onChoose, onClose }: ProductPickerProps) 
   const [search, setSearch] = useState('');
   const [listHeight, setListHeight] = useState(120);
   const { height } = useWindowDimensions();
-  const sections = groupProducts(store.products(search));
+  const sections = groupProducts(store.products(search.trim(), false, { includeCategory: true }));
   const sheetHeight = Math.min(height * 0.8, Math.max(280, listHeight + 200));
   return (
     <Sheet title="Pilih produk" onClose={onClose} bottomHeight={sheetHeight}>
@@ -35,7 +35,7 @@ export function ProductPicker({ store, onChoose, onClose }: ProductPickerProps) 
           label="Cari produk"
           value={search}
           onChangeText={setSearch}
-          placeholder="Nama, kode, atau barcode"
+          placeholder="Nama, kategori, kode, atau barcode"
         />
       </View>
       <SectionList

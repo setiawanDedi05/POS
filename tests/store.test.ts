@@ -53,6 +53,47 @@ function fixture(filename = ':memory:') {
 const cart = (price = 100000): CartItem[] => [
   { key: 'custom', name: 'Kopi', price, unit: 'pcs', qty: 1 },
 ];
+test('cashier search optionally matches categories while preserving other searches and active filtering', () => {
+  const { store } = fixture();
+  const product = {
+    code: 'SAM-16',
+    name: 'Sampoerna A Mild',
+    category: 'Rokok',
+    barcode: '899001',
+    unit: 'bungkus',
+    price: 39000,
+    active: 1,
+  };
+  const first = store.saveProduct(product);
+  const second = store.saveProduct({
+    ...product,
+    code: 'DJA-12',
+    name: 'Djarum Super',
+    barcode: null,
+  });
+  store.saveProduct({ ...product, code: 'OLD-1', name: 'Produk lama', barcode: null, active: 0 });
+  store.saveProduct({
+    ...product,
+    code: 'KOP-1',
+    name: 'Kopi',
+    barcode: null,
+    category: 'Minuman',
+  });
+  const options = { includeCategory: true };
+
+  assert.deepEqual(
+    store.products('rokok', false, options).map((p) => p.id),
+    [second, first],
+  );
+  assert.equal(store.products('ROK', false, options).length, 2);
+  assert.equal(store.products('rokok', true, options).length, 3);
+  assert.deepEqual(store.products('rokok'), []);
+  assert.equal(store.products('Mild', false, options)[0].id, first);
+  assert.equal(store.products('SAM-16', false, options)[0].id, first);
+  assert.equal(store.products('899001', false, options)[0].id, first);
+  assert.equal(store.products('', false, options).length, 3);
+  assert.deepEqual(store.products('tidak ada', false, options), []);
+});
 test('standalone categories persist before their first product and survive backup restore', () => {
   const { store } = fixture();
   store.addCategory('  Produk Lokal  ');
