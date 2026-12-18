@@ -23,6 +23,7 @@ export interface DeviceAPI {
   pickTextFile(maxBytes: number): Promise<string | null>;
   saveTextFile(name: string, mime: string, text: string): Promise<boolean>;
   scanBarcode(): Promise<string | null>;
+  scanPackaging(photos: string[], primary: string): Promise<number[] | null>;
   listenSpeech(): Promise<string[]>;
   stopSpeech(): Promise<void>;
   cancelSpeech(): Promise<void>;

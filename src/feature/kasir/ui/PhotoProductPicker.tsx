@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import Device from '../../../shared/adapters/PosDevice';
-import { captureProductPhoto } from '../../../shared/adapters/camera';
+import { scanProductPackaging } from '../../../shared/adapters/camera';
 import type { Store } from '../../../shared/data/store';
 import { rupiah } from '../../../shared/domain/money';
 import type { Product } from '../../../shared/domain/types';
@@ -32,56 +32,109 @@ export function PhotoProductPicker({
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
   const lock = useRef(false);
-  const catalog = store
-    .products()
-    .map((product) => ({ product, photo: store.setting(`productPhoto:${product.id}`) }))
-    .filter((item) => item.photo);
-  async function search(source: 'camera' | 'gallery') {
-    if (lock.current) {
-      return;
-    }
-    lock.current = true;
-    setBusy(true);
-    try {
-      if (
-        typeof Device.matchProductPhotos !== 'function' ||
-        (source === 'gallery' && typeof Device.pickProductPhoto !== 'function')
-      ) {
-        throw new Error(
-          'Pencocokan foto belum tersedia. Build dan pasang APK terbaru tanpa menghapus data.',
-        );
-      }
-      const value = await (source === 'camera' ? captureProductPhoto() : Device.pickProductPhoto());
-      if (!value) {
+  const started = useRef(false);
+  const mounted = useRef(true);
+  const catalog = useMemo(() => {
+    const photoIds = store.productPhotoIds();
+    return store
+      .products()
+      .filter((product) => photoIds.has(product.id))
+      .map((product) => ({ product, photo: store.setting(`productPhoto:${product.id}`) }))
+      .filter((item) => item.photo);
+  }, [store]);
+  const photosById = useMemo(
+    () => new Map(catalog.map((item) => [item.product.id, item.photo])),
+    [catalog],
+  );
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const search = useCallback(
+    async (source: 'camera' | 'gallery') => {
+      if (lock.current || !catalog.length) {
         return;
       }
-      setPhoto(value);
-      setResults([]);
-      setSearched(false);
-      const indices = await Device.matchProductPhotos(
-        value,
-        catalog.map((item) => item.photo),
-      );
-      setResults(
-        indices
-          .filter((index) => Number.isInteger(index) && index >= 0 && index < catalog.length)
-          .map((index) => catalog[index].product),
-      );
-      setSearched(true);
-    } catch (e) {
-      showError(e);
-    } finally {
-      lock.current = false;
-      setBusy(false);
+      lock.current = true;
+      setBusy(true);
+      try {
+        let indices: number[] | null;
+        if (source === 'camera') {
+          indices = await scanProductPackaging(
+            catalog.map((item) => item.photo),
+            colors.primary,
+          );
+          if (indices === null) {
+            if (mounted.current) {
+              onClose();
+            }
+            return;
+          }
+          if (!mounted.current) {
+            return;
+          }
+          setPhoto('');
+        } else {
+          if (
+            typeof Device.matchProductPhotos !== 'function' ||
+            typeof Device.pickProductPhoto !== 'function'
+          ) {
+            throw new Error(
+              'Pencocokan foto belum tersedia. Build dan pasang APK terbaru tanpa menghapus data.',
+            );
+          }
+          const value = await Device.pickProductPhoto();
+          if (!value || !mounted.current) {
+            return;
+          }
+          indices = await Device.matchProductPhotos(
+            value,
+            catalog.map((item) => item.photo),
+          );
+          if (!mounted.current) {
+            return;
+          }
+          setPhoto(value);
+        }
+        if (!mounted.current) {
+          return;
+        }
+        setResults(
+          indices
+            .filter((index) => Number.isInteger(index) && index >= 0 && index < catalog.length)
+            .map((index) => catalog[index].product),
+        );
+        setSearched(true);
+      } catch (error) {
+        if (mounted.current) {
+          showError(error);
+        }
+      } finally {
+        lock.current = false;
+        if (mounted.current) {
+          setBusy(false);
+        }
+      }
+    },
+    [catalog, colors.primary, onClose],
+  );
+  useEffect(() => {
+    if (started.current || !catalog.length) {
+      return;
     }
-  }
+    started.current = true;
+    void search('camera');
+  }, [catalog.length, search]);
   return (
-    <Sheet title="Cari dari foto kemasan" onClose={onClose} busy={busy}>
+    <Sheet title="Scan kemasan" onClose={onClose} busy={busy}>
       <Page>
         <Card tone="lavender">
-          <Text style={ui.heading}>Foto satu produk dari depan</Text>
+          <Text style={ui.heading}>Arahkan satu kemasan ke kamera</Text>
           <Text style={ui.muted}>
-            Dekatkan kemasan hingga memenuhi gambar. Gunakan sudut dan cahaya serupa foto katalog.
+            Kamera memindai otomatis. Tahan kemasan di tengah sampai kandidat muncul, lalu periksa
+            produk sebelum memilih.
           </Text>
         </Card>
         {photo && (
@@ -96,7 +149,7 @@ export function PhotoProductPicker({
           <>
             <Button
               icon="camera"
-              title={busy ? 'Memproses foto…' : photo ? 'Foto ulang' : 'Ambil foto kemasan'}
+              title={busy ? 'Memindai kemasan…' : searched ? 'Scan ulang' : 'Buka pemindai'}
               disabled={busy}
               onPress={() => {
                 void search('camera');
@@ -145,7 +198,7 @@ export function PhotoProductPicker({
           >
             <Image
               accessibilityLabel={`Foto ${product.name}`}
-              source={{ uri: store.setting(`productPhoto:${product.id}`) }}
+              source={{ uri: photosById.get(product.id) ?? '' }}
               resizeMode="contain"
               style={{ width: 64, height: 70, borderRadius: 10 }}
             />

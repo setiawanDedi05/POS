@@ -45,42 +45,75 @@ object ProductPhotos {
     } finally { bitmap.recycle() }
   }
 
+  data class Candidate(val index: Int, val features: DoubleArray)
+  data class Match(val index: Int, val distance: Double)
+
   // Candidate ranking only: colors and layout cannot establish product identity.
   private fun features(photo: String): DoubleArray {
-    require(photo.startsWith("data:image/jpeg;base64,") && photo.length <= 133359) { "Foto produk tidak valid." }
+    require(photo.startsWith("data:image/jpeg;base64,") && photo.length <= 133359) {
+      "Foto produk tidak valid."
+    }
     val bytes = Base64.getDecoder().decode(photo.substringAfter(','))
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-    require(bounds.outWidth in 1..640 && bounds.outHeight in 1..640) { "Ukuran foto tidak valid." }
-    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: error("Foto tidak dapat dibaca.")
+    require(bounds.outWidth in 1..640 && bounds.outHeight in 1..640) {
+      "Ukuran foto tidak valid."
+    }
+    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+      ?: error("Foto tidak dapat dibaca.")
     try {
-      val small = Bitmap.createScaledBitmap(bitmap, 32, 32, true)
-      try {
-        val result = DoubleArray(64 + 48)
-        for (y in 0 until 32) for (x in 0 until 32) {
+      return features(bitmap)
+    } finally {
+      bitmap.recycle()
+    }
+  }
+
+  fun features(bitmap: Bitmap): DoubleArray {
+    val small = Bitmap.createScaledBitmap(bitmap, 32, 32, true)
+    try {
+      val result = DoubleArray(112)
+      for (y in 0 until 32) {
+        for (x in 0 until 32) {
           val pixel = small.getPixel(x, y)
-          val r = Color.red(pixel); val g = Color.green(pixel); val b = Color.blue(pixel)
-          result[(r / 64) * 16 + (g / 64) * 4 + b / 64] += 1.0 / 1024
+          val red = Color.red(pixel)
+          val green = Color.green(pixel)
+          val blue = Color.blue(pixel)
+          result[(red / 64) * 16 + (green / 64) * 4 + blue / 64] += 1.0 / 1024
           val cell = (y / 8) * 4 + x / 8
-          result[64 + cell * 3] += r / (255.0 * 64)
-          result[65 + cell * 3] += g / (255.0 * 64)
-          result[66 + cell * 3] += b / (255.0 * 64)
+          result[64 + cell * 3] += red / (255.0 * 64)
+          result[65 + cell * 3] += green / (255.0 * 64)
+          result[66 + cell * 3] += blue / (255.0 * 64)
         }
-        return result
-      } finally { if (small !== bitmap) small.recycle() }
-    } finally { bitmap.recycle() }
+      }
+      return result
+    } finally {
+      if (small !== bitmap) small.recycle()
+    }
+  }
+
+  fun prepare(photos: List<String>): List<Candidate> {
+    val candidates = mutableListOf<Candidate>()
+    for ((index, photo) in photos.withIndex()) {
+      if (Thread.currentThread().isInterrupted) break
+      runCatching { Candidate(index, features(photo)) }.getOrNull()?.let(candidates::add)
+    }
+    return candidates
+  }
+
+  fun rankFeatures(target: DoubleArray, candidates: List<Candidate>): List<Match> {
+    return candidates.map { candidate ->
+      var distance = 0.0
+      for (index in 0 until 64) {
+        distance += kotlin.math.abs(target[index] - candidate.features[index]) * 0.7
+      }
+      for (index in 64 until 112) {
+        distance += kotlin.math.abs(target[index] - candidate.features[index]) * (0.3 / 24)
+      }
+      Match(candidate.index, distance)
+    }.sortedWith(compareBy<Match> { it.distance }.thenBy { it.index }).take(5)
   }
 
   fun rank(query: String, photos: List<String>): List<Int> {
-    val target = features(query)
-    return photos.mapIndexedNotNull { index, photo ->
-      runCatching {
-        val candidate = features(photo)
-        var distance = 0.0
-        for (i in 0 until 64) distance += kotlin.math.abs(target[i] - candidate[i]) * 0.7
-        for (i in 64 until 112) distance += kotlin.math.abs(target[i] - candidate[i]) * (0.3 / 24)
-        index to distance
-      }.getOrNull()
-    }.sortedBy { it.second }.take(5).map { it.first }
+    return rankFeatures(features(query), prepare(photos)).map { it.index }
   }
 }

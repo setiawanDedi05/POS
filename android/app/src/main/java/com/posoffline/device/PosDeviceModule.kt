@@ -53,6 +53,22 @@ class PosDeviceModule(private val context: ReactApplicationContext) : ReactConte
 
   private val activityListener = object : BaseActivityEventListener() {
     override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
+      if (requestCode == 3106) {
+        val pending = scanPromise ?: return
+        scanPromise = null
+        PackagingScanActivity.photos = null
+        val error = data?.getStringExtra("error")
+        if (error != null) {
+          pending.reject("CAMERA", error)
+        } else if (resultCode == Activity.RESULT_OK) {
+          val result = Arguments.createArray()
+          data?.getIntArrayExtra("indices")?.forEach { result.pushInt(it) }
+          pending.resolve(result)
+        } else {
+          pending.resolve(null)
+        }
+        return
+      }
       if (requestCode == 3105) {
         val pending = filePromise ?: return
         val photo = captureFile
@@ -124,6 +140,7 @@ class PosDeviceModule(private val context: ReactApplicationContext) : ReactConte
   }
   override fun invalidate() {
     context.removeActivityEventListener(activityListener)
+    PackagingScanActivity.photos = null
     scanPromise?.reject("CAMERA", "Pemindaian dihentikan."); scanPromise = null
     filePromise?.reject("FILE", "Pemilihan file dihentikan."); filePromise = null; fileText = null
     mainHandler.post { try { speechRecognizer?.cancel() } catch (_: Exception) {}; finishVoice(error = "Pengenalan suara dihentikan.") }
@@ -251,6 +268,40 @@ class PosDeviceModule(private val context: ReactApplicationContext) : ReactConte
       filePromise = promise; fileText = text; fileLimit = limit
       try { activity.startActivityForResult(intent, request) }
       catch (_: Exception) { filePromise = null; fileText = null; promise.reject("FILE", "Pemilih file tidak dapat dibuka.") }
+    }
+  }
+  @ReactMethod
+  fun scanPackaging(photos: ReadableArray, primary: String, promise: Promise) {
+    val activity = context.currentActivity
+    if (activity == null) {
+      promise.reject("CAMERA", "Aplikasi belum aktif.")
+      return
+    }
+    val source = try {
+      require(photos.size() > 0) { "Belum ada foto katalog untuk dipindai." }
+      (0 until photos.size()).map { photos.getString(it) ?: error("Foto katalog tidak valid.") }
+    } catch (error: Exception) {
+      promise.reject("CAMERA", DeviceErrors.message(error))
+      return
+    }
+    activity.runOnUiThread {
+      if (scanPromise != null || filePromise != null || voicePromise != null) {
+        promise.reject("CAMERA", "Operasi perangkat masih berjalan.")
+        return@runOnUiThread
+      }
+      if (context.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+        promise.reject("CAMERA", "Izin kamera belum diberikan.")
+        return@runOnUiThread
+      }
+      PackagingScanActivity.photos = source
+      scanPromise = promise
+      try {
+        activity.startActivityForResult(Intent(activity, PackagingScanActivity::class.java).putExtra("primary", primary), 3106)
+      } catch (_: Exception) {
+        scanPromise = null
+        PackagingScanActivity.photos = null
+        promise.reject("CAMERA", "Pemindai kemasan tidak dapat dibuka.")
+      }
     }
   }
   @ReactMethod

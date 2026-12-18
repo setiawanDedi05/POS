@@ -41,3 +41,26 @@ export async function captureProductPhoto() {
   }
   return Device.captureProductPhoto();
 }
+
+export async function scanProductPackaging(photos: string[], primary: string) {
+  if (typeof Device.scanPackaging !== 'function') {
+    throw new Error(
+      'Pemindai kemasan otomatis belum tersedia. Build dan pasang APK terbaru tanpa menghapus data.',
+    );
+  }
+  if (!photos.length) {
+    throw new Error('Tambahkan foto produk ke katalog sebelum memindai kemasan.');
+  }
+  const permission = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA, {
+    title: 'Kamera untuk scan kemasan',
+    message: 'Izinkan kamera untuk mencari produk dari kemasan secara otomatis.',
+    buttonPositive: 'Lanjutkan',
+    buttonNegative: 'Batal',
+  });
+  if (permission !== PermissionsAndroid.RESULTS.GRANTED) {
+    throw new Error(
+      'Izin kamera belum diberikan. Cari produk secara manual atau aktifkan izin kamera.',
+    );
+  }
+  return Device.scanPackaging(photos, primary);
+}
