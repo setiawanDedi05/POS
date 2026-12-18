@@ -415,7 +415,11 @@ Aturan ini menggantikan catatan historis tentang modal form tengah dan batas 80%
 
 ### Scan kemasan otomatis
 
-- Pilihan Foto kemasan membuka kamera internal CameraX secara otomatis, tanpa tombol mengambil foto atau aplikasi kamera eksternal. Frame tengah diproses berkala; descriptor katalog disiapkan sekali di worker, bukan setiap frame. Frame kamera tidak disimpan ke galeri/file.
-- Setelah kandidat teratas stabil tiga frame dan melewati gerbang jarak kemiripan, kamera menutup lalu maksimal lima kandidat ditampilkan untuk dipilih kasir. Gerbang jarak 0.4 adalah heuristik awal, bukan confidence/akurasi terkalibrasi. Lihat kandidat tersedia sebagai fallback pada preview. Tidak menambah produk otomatis.
+- Pilihan Foto kemasan membuka kamera internal CameraX secara otomatis, tanpa tombol mengambil foto atau aplikasi kamera eksternal. Frame utuh yang dikoreksi rotasinya diproses berkala; embedding katalog disiapkan sekali di worker dan dicache di memori, bukan setiap frame. Frame kamera tidak disimpan ke galeri/file.
+- Pencocokan memakai MobileNet V3 Small melalui MediaPipe offline; model disertakan di APK. Saat cosine similarity kandidat teratas mencapai 0,75, kamera langsung menutup lalu maksimal lima kandidat ditampilkan untuk dipilih kasir. Ambang ini heuristik awal, bukan confidence/akurasi terkalibrasi. Rincian model, checksum, dan skenario penerimaan ada di `docs/PACKAGING_SCAN.md`. Lihat kandidat tersedia sebagai fallback pada preview. Tidak menambah produk otomatis.
 - Batal kamera kembali ke kasir. Pilihan galeri dan pencarian manual tetap tersedia. Foto katalog diperlukan; katalog tanpa foto menampilkan penjelasan tanpa membuka kamera.
-- Payload foto tidak dikirim lewat Intent extras; referensi sesi dilepas setelah hasil atau penghentian modul. Izin, kamera tak tersedia, foto rusak, dan penghentian activity ditangani. Fitur memerlukan APK baru; belum dibuild atau diuji pada perangkat pada iterasi ini.
+- Payload foto tidak dikirim lewat Intent extras; referensi sesi dilepas setelah hasil atau penghentian modul. Izin, kamera tak tersedia, foto rusak, dan penghentian activity ditangani. Fitur memerlukan APK baru. Build QA mandiri dan tes native lolos untuk integrasi embedding; akurasi kamera fisik belum diuji. Lihat `docs/PACKAGING_SCAN.md`.
+
+### Feedback tombol dan loading
+
+Tombol bersama memakai radius 12 dp, border aksen 1,5 dp, tinggi sentuh minimal 48 dp, dan warna tekan yang lebih tegas. Transisi tekan 90 ms dan lepas 160 ms memakai native driver, skala 0,98 serta perpindahan 1 dp; Reduce Motion mematikan transform. Tombol sekunder tetap putih dengan border aksen; aksi destruktif tetap merah. Loading mempertahankan label tombol dan mengunci aksi, dengan indikator di area ikon. Form produk menampilkan placeholder foto dan field selama persiapan, tanpa persentase atau waktu tunggu buatan.
