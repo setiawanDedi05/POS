@@ -1,3 +1,4 @@
+import { DeferredSheet } from '../../../shared/ui/DeferredSheet';
 import { useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import type { Store } from '../../../shared/data/store';
@@ -20,7 +21,15 @@ type CategoryPickerProps = {
   onChanged: () => void;
 };
 
-export function CategoryPicker({
+export function CategoryPicker(props: CategoryPickerProps) {
+  return (
+    <DeferredSheet title="Pilih kategori" onClose={props.onClose}>
+      <CategoryPickerContent {...props} />
+    </DeferredSheet>
+  );
+}
+
+function CategoryPickerContent({
   store,
   products,
   selected,

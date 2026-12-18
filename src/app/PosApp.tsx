@@ -12,6 +12,7 @@ import { SaleDetails } from '../feature/riwayat/ui/SaleDetails';
 import type { Store } from '../shared/data/store';
 import { DEFAULT_PRIMARY, PRIMARY_COLOR_SETTING } from '../shared/domain/appTheme';
 import type { CartItem } from '../shared/domain/types';
+import { DeferredContent } from '../shared/ui/DeferredContent';
 import { AppAlert as Alert } from '../shared/ui/AppAlert';
 import { Icon, type IconName } from '../shared/ui/Icon';
 import { useTheme } from '../shared/ui/ThemeProvider';
@@ -150,59 +151,61 @@ export function PosApp({ store, onLock }: PosAppProps) {
             <Text style={{ fontSize: 14, fontWeight: '600', color: colors.primary }}>Beranda</Text>
           </Pressable>
         )}
-        {tab === 'Beranda' && (
-          <Dashboard
-            store={store}
-            cartCount={cart.length}
-            onCashier={() => setTab('Kasir')}
-            onCatalog={() => setTab('Produk')}
-            onSettings={() => setTab('Pengaturan')}
-            onCustomers={() => setTab('Pelanggan')}
-            onDebt={() => setTab('Kasbon')}
-            onReports={() => setTab('Laporan')}
-            onHistory={() => setTab('Riwayat')}
-            onSale={openSale}
-          />
-        )}
-        {tab === 'Kasir' && (
-          <Cashier
-            store={store}
-            cart={cart}
-            onCart={setCart}
-            checkoutKey={checkoutKey}
-            onComplete={complete}
-            onChanged={refresh}
-          />
-        )}
-        {tab === 'Produk' && (
-          <Catalog
-            revision={revision}
-            store={store}
-            onChanged={refresh}
-            onBack={() => setTab('Beranda')}
-            onCashier={() => setTab('Kasir')}
-          />
-        )}
-        {(tab === 'Pelanggan' || tab === 'Kasbon') && (
-          <Customers
-            key={tab}
-            store={store}
-            debtOnly={tab === 'Kasbon'}
-            onChanged={refresh}
-            onSale={openSale}
-          />
-        )}
-        {tab === 'Laporan' && <Reports store={store} onSale={openSale} />}
-        {tab === 'Riwayat' && <History store={store} onOpen={openSale} />}
-        {tab === 'Pengaturan' && (
-          <Settings
-            store={store}
-            onChanged={refresh}
-            onRestored={restored}
-            onClose={() => setTab('Beranda')}
-            onLock={lock}
-          />
-        )}
+        <DeferredContent key={tab} label={`Memuat ${tab.toLowerCase()}…`}>
+          {tab === 'Beranda' && (
+            <Dashboard
+              store={store}
+              cartCount={cart.length}
+              onCashier={() => setTab('Kasir')}
+              onCatalog={() => setTab('Produk')}
+              onSettings={() => setTab('Pengaturan')}
+              onCustomers={() => setTab('Pelanggan')}
+              onDebt={() => setTab('Kasbon')}
+              onReports={() => setTab('Laporan')}
+              onHistory={() => setTab('Riwayat')}
+              onSale={openSale}
+            />
+          )}
+          {tab === 'Kasir' && (
+            <Cashier
+              store={store}
+              cart={cart}
+              onCart={setCart}
+              checkoutKey={checkoutKey}
+              onComplete={complete}
+              onChanged={refresh}
+            />
+          )}
+          {tab === 'Produk' && (
+            <Catalog
+              revision={revision}
+              store={store}
+              onChanged={refresh}
+              onBack={() => setTab('Beranda')}
+              onCashier={() => setTab('Kasir')}
+            />
+          )}
+          {(tab === 'Pelanggan' || tab === 'Kasbon') && (
+            <Customers
+              key={tab}
+              store={store}
+              debtOnly={tab === 'Kasbon'}
+              onChanged={refresh}
+              onSale={openSale}
+            />
+          )}
+          {tab === 'Laporan' && <Reports store={store} onSale={openSale} />}
+          {tab === 'Riwayat' && <History store={store} onOpen={openSale} />}
+          {tab === 'Pengaturan' && (
+            <Settings
+              store={store}
+              onChanged={refresh}
+              onRestored={restored}
+              onClose={() => setTab('Beranda')}
+              onLock={lock}
+            />
+          )}
+        </DeferredContent>
       </View>
       <View
         accessibilityRole="tablist"

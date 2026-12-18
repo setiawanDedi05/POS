@@ -1,3 +1,4 @@
+import { DeferredSheet } from '../../../shared/ui/DeferredSheet';
 import { useState } from 'react';
 import { Pressable, SectionList, Text, View, useWindowDimensions } from 'react-native';
 import type { Store } from '../../../shared/data/store';
@@ -13,7 +14,15 @@ import { groupProducts } from '../../produk/domain/productGroups';
 
 type ProductPickerProps = { store: Store; onChoose: (p: Product) => void; onClose: () => void };
 
-export function ProductPicker({ store, onChoose, onClose }: ProductPickerProps) {
+export function ProductPicker(props: ProductPickerProps) {
+  return (
+    <DeferredSheet title="Pilih produk" onClose={props.onClose}>
+      <ProductPickerContent {...props} />
+    </DeferredSheet>
+  );
+}
+
+function ProductPickerContent({ store, onChoose, onClose }: ProductPickerProps) {
   const { colors, ui } = useTheme();
 
   const [search, setSearch] = useState('');

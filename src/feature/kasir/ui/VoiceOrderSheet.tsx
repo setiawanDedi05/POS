@@ -1,3 +1,4 @@
+import { DeferredSheet } from '../../../shared/ui/DeferredSheet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import type { Store } from '../../../shared/data/store';
@@ -32,7 +33,15 @@ type Props = {
   onClose: () => void;
 };
 
-export function VoiceOrderSheet({
+export function VoiceOrderSheet(props: Props) {
+  return (
+    <DeferredSheet title="Catat dengan suara" onClose={props.onClose}>
+      <VoiceOrderSheetContent {...props} />
+    </DeferredSheet>
+  );
+}
+
+function VoiceOrderSheetContent({
   store,
   initialText = '',
   autoListen = true,

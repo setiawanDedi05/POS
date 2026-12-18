@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { DeferredSheet } from '../../../shared/ui/DeferredSheet';
+import { useMemo, useRef, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import Device, { type PairedPrinter } from '../../../shared/adapters/PosDevice';
 import { pairedPrinters, printerPermission } from '../../../shared/adapters/printer';
@@ -25,14 +26,26 @@ type ProductBarcodePrintProps = {
   onClose: () => void;
 };
 
-export function ProductBarcodePrint({
+export function ProductBarcodePrint(props: ProductBarcodePrintProps) {
+  return (
+    <DeferredSheet title="Cetak barcode produk" onClose={props.onClose}>
+      <ProductBarcodePrintContent {...props} />
+    </DeferredSheet>
+  );
+}
+
+function ProductBarcodePrintContent({
   store,
   product,
-  products = [],
+  products,
   onClose,
 }: ProductBarcodePrintProps) {
   const { ui, colors } = useTheme();
 
+  const catalog = useMemo(
+    () => products ?? (product ? [] : store.products('', true)),
+    [products, product, store],
+  );
   const [copies, setCopies] = useState('1');
   const [address, setAddress] = useState(store.setting('printerAddress'));
   const [printerName, setPrinterName] = useState(store.setting('printerName'));
@@ -47,7 +60,7 @@ export function ProductBarcodePrint({
   try {
     const entries = product
       ? [{ product, copies }]
-      : products
+      : catalog
           .filter((p) => selected[p.id] !== undefined)
           .map((p) => ({ product: p, copies: selected[p.id]! }));
     labels = productLabelBatch(entries);
@@ -170,7 +183,7 @@ export function ProductBarcodePrint({
               onChangeText={setSearch}
               editable={!busy}
             />
-            {products
+            {catalog
               .filter((p) => `${p.name} ${p.code}`.toLowerCase().includes(search.toLowerCase()))
               .map((p) => (
                 <Card key={p.id}>

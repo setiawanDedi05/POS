@@ -1,3 +1,4 @@
+import { DeferredSheet } from '../../../shared/ui/DeferredSheet';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import type { Store } from '../../../shared/data/store';
@@ -20,7 +21,15 @@ type SaleDetailsProps = {
   original?: boolean;
 };
 
-export function SaleDetails({ store, id, onClose, onChanged, original = false }: SaleDetailsProps) {
+export function SaleDetails(props: SaleDetailsProps) {
+  return (
+    <DeferredSheet title="Detail transaksi" onClose={props.onClose}>
+      <SaleDetailsContent {...props} />
+    </DeferredSheet>
+  );
+}
+
+function SaleDetailsContent({ store, id, onClose, onChanged, original = false }: SaleDetailsProps) {
   const { ui } = useTheme();
 
   const sale = store.sale(id);

@@ -1,3 +1,4 @@
+import { DeferredSheet } from '../../../shared/ui/DeferredSheet';
 import { useState } from 'react';
 import { FlatList, View } from 'react-native';
 import type { Store } from '../../../shared/data/store';
@@ -17,7 +18,15 @@ type CustomerPickerProps = {
   onChanged: () => void;
 };
 
-export function CustomerPicker({ store, onSelect, onClose, onChanged }: CustomerPickerProps) {
+export function CustomerPicker(props: CustomerPickerProps) {
+  return (
+    <DeferredSheet title="Pilih pelanggan" onClose={props.onClose}>
+      <CustomerPickerContent {...props} />
+    </DeferredSheet>
+  );
+}
+
+function CustomerPickerContent({ store, onSelect, onClose, onChanged }: CustomerPickerProps) {
   const { ui } = useTheme();
 
   const [search, setSearch] = useState('');

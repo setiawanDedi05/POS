@@ -419,13 +419,7 @@ export function Catalog({ store, revision, onChanged, onBack, onCashier }: Catal
           </Page>
         </Sheet>
       )}
-      {batchPrint && (
-        <ProductBarcodePrint
-          store={store}
-          products={store.products('', true)}
-          onClose={() => setBatchPrint(false)}
-        />
-      )}
+      {batchPrint && <ProductBarcodePrint store={store} onClose={() => setBatchPrint(false)} />}
       {printProduct && (
         <ProductBarcodePrint
           store={store}

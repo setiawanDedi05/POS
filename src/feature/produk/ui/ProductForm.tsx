@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import type { Store } from '../../../shared/data/store';
 import { nominal } from '../../../shared/domain/money';
@@ -15,7 +15,7 @@ import { showError } from '../../../shared/ui/showError';
 
 import { productConflict } from '../domain/productValidation';
 import { Barcode } from './Barcode';
-import { ProductFormLoading } from './ProductFormLoading';
+import { DeferredContent } from '../../../shared/ui/DeferredContent';
 import { ProductOcr } from './ProductOcr';
 
 type ProductFormProps = {
@@ -27,21 +27,11 @@ type ProductFormProps = {
 };
 
 export function ProductForm(props: ProductFormProps) {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    // Let the sheet and loading indicator paint before reading the catalog.
-    let secondFrame = 0;
-    const firstFrame = requestAnimationFrame(() => {
-      secondFrame = requestAnimationFrame(() => setReady(true));
-    });
-    return () => {
-      cancelAnimationFrame(firstFrame);
-      cancelAnimationFrame(secondFrame);
-    };
-  }, []);
   return (
     <Sheet title={props.product ? 'Ubah produk' : 'Tambah produk'} onClose={props.onClose}>
-      {ready ? <ProductFormContent {...props} /> : <ProductFormLoading />}
+      <DeferredContent label="Memuat formulir produk…">
+        <ProductFormContent {...props} />
+      </DeferredContent>
     </Sheet>
   );
 }

@@ -16,6 +16,7 @@ import type { Store } from '../../../shared/data/store';
 import { DEFAULT_PRIMARY, PRIMARY_COLOR_SETTING } from '../../../shared/domain/appTheme';
 import { AppAlert as Alert } from '../../../shared/ui/AppAlert';
 import { Icon } from '../../../shared/ui/Icon';
+import { LoadingState } from '../../../shared/ui/LoadingState';
 import { ShopIllustration } from '../../../shared/ui/ShopIllustration';
 import { useTheme } from '../../../shared/ui/ThemeProvider';
 import { useLoginStyles } from './Login.styles';
@@ -163,7 +164,7 @@ export function Login() {
   if (!store || hasPin === undefined) {
     return (
       <View style={s.center}>
-        <ActivityIndicator color={colors.primary} accessibilityLabel="Membuka aplikasi" />
+        <LoadingState label="Membuka aplikasi…" />
       </View>
     );
   }

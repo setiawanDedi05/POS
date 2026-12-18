@@ -1,3 +1,4 @@
+import { DeferredSheet } from '../../../shared/ui/DeferredSheet';
 import { useState } from 'react';
 import { Text } from 'react-native';
 import type { Store } from '../../../shared/data/store';
@@ -13,7 +14,15 @@ import { CancellationForm } from './CancellationForm';
 
 type PaymentDetailsProps = { store: Store; id: string; onChanged: () => void; onClose: () => void };
 
-export function PaymentDetails({ store, id, onChanged, onClose }: PaymentDetailsProps) {
+export function PaymentDetails(props: PaymentDetailsProps) {
+  return (
+    <DeferredSheet title="Detail pembayaran" onClose={props.onClose}>
+      <PaymentDetailsContent {...props} />
+    </DeferredSheet>
+  );
+}
+
+function PaymentDetailsContent({ store, id, onChanged, onClose }: PaymentDetailsProps) {
   const { ui } = useTheme();
 
   const payment = store.payment(id);

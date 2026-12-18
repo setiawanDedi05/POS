@@ -1,3 +1,4 @@
+import { DeferredSheet } from '../../../shared/ui/DeferredSheet';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Device from '../../../shared/adapters/PosDevice';
@@ -20,7 +21,15 @@ type PhotoProductPickerProps = {
   onClose: () => void;
 };
 
-export function PhotoProductPicker({
+export function PhotoProductPicker(props: PhotoProductPickerProps) {
+  return (
+    <DeferredSheet title="Scan kemasan" onClose={props.onClose}>
+      <PhotoProductPickerContent {...props} />
+    </DeferredSheet>
+  );
+}
+
+function PhotoProductPickerContent({
   store,
   onChoose,
   onManual,

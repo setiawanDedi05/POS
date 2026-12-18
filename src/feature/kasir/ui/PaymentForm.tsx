@@ -1,3 +1,4 @@
+import { DeferredSheet } from '../../../shared/ui/DeferredSheet';
 import { useRef, useState, type ComponentRef } from 'react';
 import type { TextInput } from 'react-native';
 import { ActivityIndicator, Pressable, Switch, Text, View } from 'react-native';
@@ -29,7 +30,15 @@ type PaymentFormProps = {
   onChanged: () => void;
 };
 
-export function PaymentForm({
+export function PaymentForm(props: PaymentFormProps) {
+  return (
+    <DeferredSheet title="Pembayaran" onClose={props.onClose} payment>
+      <PaymentFormContent {...props} />
+    </DeferredSheet>
+  );
+}
+
+function PaymentFormContent({
   store,
   cart,
   checkoutKey,

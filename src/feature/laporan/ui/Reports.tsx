@@ -6,6 +6,7 @@ import { localDay } from '../../../shared/domain/money';
 import { Button } from '../../../shared/ui/Button';
 import { ConnectedTabs } from '../../../shared/ui/ConnectedTabs';
 import { DateRangePicker } from '../../../shared/ui/DateRangePicker';
+import { DeferredContent } from '../../../shared/ui/DeferredContent';
 import { Empty } from '../../../shared/ui/Empty';
 import { Icon } from '../../../shared/ui/Icon';
 import { showError } from '../../../shared/ui/showError';
@@ -219,7 +220,7 @@ export function Reports({ store, onSale }: ReportsProps) {
                 <Icon name={charts ? 'minus' : 'plus'} size={17} />
               </Pressable>
               {report && charts && (
-                <>
+                <DeferredContent label="Menyiapkan grafik laporan…">
                   <DailySalesChart report={report} start={start} end={end} />
                   <TopProductsChart report={report} />
                   {kind !== 'Penjualan' && (
@@ -230,7 +231,7 @@ export function Reports({ store, onSale }: ReportsProps) {
                     start={start}
                     end={end}
                   />
-                </>
+                </DeferredContent>
               )}
               <View style={ui.between}>
                 <Text style={[ui.heading, { fontSize: 15 }]}>Rincian {kind.toLowerCase()}</Text>
