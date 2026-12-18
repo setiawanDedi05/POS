@@ -330,7 +330,7 @@ export function Catalog({ store, revision, onChanged, onBack, onCashier }: Catal
         }}
       />
       {selectedProduct && (
-        <Sheet title={selectedProduct.name} onClose={() => setActions(undefined)}>
+        <Sheet title={selectedProduct.name} surface="paper" onClose={() => setActions(undefined)}>
           <Page>
             {(
               [
@@ -353,18 +353,18 @@ export function Catalog({ store, revision, onChanged, onBack, onCashier }: Catal
                     minHeight: 52,
                     paddingHorizontal: 12,
                     borderRadius: 14,
-                    backgroundColor: title === 'Hapus' ? colors.pink : colors.background,
+                    backgroundColor: pressed ? colors.background : colors.paper,
                   },
                   pressed && ui.pressed,
                 ]}
               >
-                <Icon name={icon} size={22} color={title === 'Hapus' ? '#FF1530' : '#201C2B'} />
+                <Icon name={icon} size={22} color={title === 'Hapus' ? colors.red : colors.ink} />
                 <Text
                   style={{
                     fontSize: 16,
                     lineHeight: 20,
                     fontWeight: '700',
-                    color: title === 'Hapus' ? '#FF1530' : '#201C2B',
+                    color: title === 'Hapus' ? colors.red : colors.ink,
                     marginLeft: 4,
                     includeFontPadding: false,
                   }}

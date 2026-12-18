@@ -28,6 +28,7 @@ type SheetProps = {
   fullScreen?: boolean;
   bottomHeight?: number;
   footer?: React.ReactNode;
+  surface?: 'background' | 'paper';
 };
 
 export function Sheet({
@@ -39,6 +40,7 @@ export function Sheet({
   fullScreen = false,
   bottomHeight,
   footer,
+  surface = 'background',
 }: SheetProps) {
   const { ui, colors } = useTheme();
 
@@ -162,7 +164,7 @@ export function Sheet({
                 maxWidth: fullscreen ? undefined : 640,
                 borderTopLeftRadius: fullscreen ? 0 : 24,
                 borderTopRightRadius: fullscreen ? 0 : 24,
-                backgroundColor: colors.background,
+                backgroundColor: colors[surface],
                 overflow: 'hidden',
               }}
             >
