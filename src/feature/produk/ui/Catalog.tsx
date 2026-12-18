@@ -9,7 +9,6 @@ import {
   Text,
   TextInput,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import type { Store } from '../../../shared/data/store';
 import { rupiah } from '../../../shared/domain/money';
@@ -29,7 +28,7 @@ import { categoryTone } from '../domain/productGroups';
 import { Barcode } from './Barcode';
 import { CategoryPicker } from './CategoryPicker';
 import { ProductBarcodePrint } from './ProductBarcodePrint';
-import { ProductCard } from './ProductCard';
+import { ProductRow } from './ProductRow';
 import { ProductFiles } from './ProductFiles';
 import { ProductForm } from './ProductForm';
 
@@ -44,8 +43,6 @@ type CatalogProps = {
 export function Catalog({ store, revision, onChanged, onBack, onCashier }: CatalogProps) {
   const { colors, ui } = useTheme();
 
-  const { width } = useWindowDimensions();
-  const columnWidth = (width - 48) / 3;
   const [searchFocused, setSearchFocused] = useState(false);
   const [search, setSearch] = useState('');
   const [all, setAll] = useState(false);
@@ -265,20 +262,16 @@ export function Catalog({ store, revision, onChanged, onBack, onCashier }: Catal
         <View style={{ flex: 1, marginTop: -1, backgroundColor: panelColor, overflow: 'hidden' }}>
           <Animated.View style={{ flex: 1, opacity: transition }}>
             <FlatList
-              numColumns={3}
-              initialNumToRender={6}
-              maxToRenderPerBatch={6}
+              initialNumToRender={12}
+              maxToRenderPerBatch={12}
               windowSize={7}
-              columnWrapperStyle={{ gap: 8 }}
               data={visibleProducts}
               keyExtractor={(p) => p.id}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{
-                paddingHorizontal: 16,
-                paddingTop: 12,
+                paddingTop: 8,
                 paddingBottom: 108,
-                gap: 10,
               }}
               ListEmptyComponent={
                 <Empty
@@ -292,11 +285,9 @@ export function Catalog({ store, revision, onChanged, onBack, onCashier }: Catal
                   body="Tambahkan produk di sini atau masukkan produk custom saat transaksi."
                 />
               }
-              renderItem={({ item, index }) => (
-                <ProductCard
+              renderItem={({ item }) => (
+                <ProductRow
                   product={item}
-                  index={index}
-                  width={columnWidth}
                   selected={actions === item.id}
                   onSelect={selectProduct}
                 />
