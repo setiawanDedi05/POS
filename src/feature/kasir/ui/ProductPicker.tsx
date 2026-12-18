@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, Pressable, SectionList, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, SectionList, Text, View, useWindowDimensions } from 'react-native';
 import type { Store } from '../../../shared/data/store';
 import { rupiah } from '../../../shared/domain/money';
 import type { Product } from '../../../shared/domain/types';
@@ -60,7 +60,6 @@ export function ProductPicker({ store, onChoose, onClose }: ProductPickerProps) 
           </View>
         )}
         renderItem={({ item: p }) => {
-          const photo = store.setting(`productPhoto:${p.id}`);
           return (
             <View
               style={{
@@ -85,16 +84,7 @@ export function ProductPicker({ store, onChoose, onClose }: ProductPickerProps) 
                   overflow: 'hidden',
                 }}
               >
-                {photo ? (
-                  <Image
-                    source={{ uri: photo }}
-                    accessibilityLabel={`Foto ${p.name}`}
-                    resizeMode="contain"
-                    style={{ width: '100%', height: '100%' }}
-                  />
-                ) : (
-                  <Icon name="package" size={26} />
-                )}
+                <Icon name="package" size={26} />
               </View>
               <View style={[ui.fill, { gap: 3 }]}>
                 <Text numberOfLines={2} style={ui.productName}>

@@ -24,24 +24,6 @@ export async function scanProductBarcode() {
   return value;
 }
 
-export async function captureProductPhoto() {
-  if (typeof Device.captureProductPhoto !== 'function') {
-    throw new Error(
-      'Kamera foto belum tersedia. Build dan pasang APK terbaru tanpa menghapus data.',
-    );
-  }
-  const permission = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA, {
-    title: 'Kamera foto produk',
-    message: 'Izinkan kamera untuk memotret kemasan produk.',
-    buttonPositive: 'Lanjutkan',
-    buttonNegative: 'Batal',
-  });
-  if (permission !== PermissionsAndroid.RESULTS.GRANTED) {
-    throw new Error('Izin kamera belum diberikan. Aktifkan izin kamera di pengaturan aplikasi.');
-  }
-  return Device.captureProductPhoto();
-}
-
 export async function scanProductPackaging(primary: string) {
   if (typeof Device.scanPackaging !== 'function') {
     throw new Error(

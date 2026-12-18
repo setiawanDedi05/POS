@@ -60,7 +60,10 @@ export class Store {
           this.db.execSync(UNIT_SCHEMA);
           this.seedUnits();
         }
-        this.db.execSync('PRAGMA user_version=4');
+        if (version < 5) {
+          this.db.runSync('DELETE FROM settings WHERE key LIKE ?', 'productPhoto:%');
+        }
+        this.db.execSync('PRAGMA user_version=5');
       });
     }
   }
@@ -71,18 +74,13 @@ export class Store {
     );
   }
   setSetting(key: string, value: string) {
+    if (key.startsWith('productPhoto:')) {
+      throw new Error('Penyimpanan foto produk sudah tidak digunakan.');
+    }
     this.db.runSync(
       'INSERT INTO settings(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
       key,
       value,
-    );
-  }
-  productPhotoIds() {
-    const prefix = 'productPhoto:';
-    return new Set(
-      this.db
-        .getAllSync<{ key: string }>('SELECT key FROM settings WHERE key LIKE ?', `${prefix}%`)
-        .map((row) => row.key.slice(prefix.length)),
     );
   }
   categories() {
@@ -140,10 +138,7 @@ export class Store {
       value,
     );
   }
-  saveProduct(input: Omit<Product, 'id'> & { id?: string }, photo?: string) {
-    if (photo !== undefined) {
-      validateProductPhoto(photo);
-    }
+  saveProduct(input: Omit<Product, 'id'> & { id?: string }) {
     const product = {
       ...input,
       id: input.id || this.id(),
@@ -186,13 +181,6 @@ export class Store {
         product.price,
         product.active,
       );
-      if (photo !== undefined) {
-        if (photo) {
-          this.setSetting(`productPhoto:${product.id}`, photo);
-        } else {
-          this.db.runSync('DELETE FROM settings WHERE key=?', `productPhoto:${product.id}`);
-        }
-      }
     });
     return product.id;
   }
@@ -212,7 +200,6 @@ export class Store {
         this.db.runSync('UPDATE products SET active=0 WHERE id=?', id);
       } else {
         this.db.runSync('DELETE FROM products WHERE id=?', id);
-        this.db.runSync('DELETE FROM settings WHERE key=?', `productPhoto:${id}`);
       }
     });
   }
@@ -697,7 +684,7 @@ export function validateSnapshot(value: unknown): Snapshot {
   const source = value as Snapshot;
   if (
     source.format !== 'POS-DATA' ||
-    ![1, 2, 3, SCHEMA_VERSION].includes(source.version) ||
+    ![1, 2, 3, 4, SCHEMA_VERSION].includes(source.version) ||
     !source.tables ||
     typeof source.createdAt !== 'string' ||
     source.createdAt.length > 64 ||
@@ -816,5 +803,8 @@ export function validateSnapshot(value: unknown): Snapshot {
       }
     }
   }
+  data.tables.settings = data.tables.settings.filter(
+    (row) => typeof row.key !== 'string' || !row.key.startsWith('productPhoto:'),
+  );
   return data;
 }

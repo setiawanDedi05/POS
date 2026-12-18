@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { FlatList, Image, Text, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
 import Device from '../../../shared/adapters/PosDevice';
 import type { Store } from '../../../shared/data/store';
 import { localDay, rupiah } from '../../../shared/domain/money';
@@ -36,9 +36,7 @@ export function ProductFiles({ store, onChanged }: ProductFilesProps) {
       const saved = await Device.saveTextFile(
         template ? 'template-produk.csv' : `produk-${localDay()}.csv`,
         'text/csv',
-        template
-          ? templateCsv()
-          : productCsv(store.products('', true), (id) => store.setting(`productPhoto:${id}`)),
+        template ? templateCsv() : productCsv(store.products('', true)),
       );
       setMessage(saved ? 'CSV berhasil disimpan.' : 'Penyimpanan dibatalkan.');
     } catch (e) {
@@ -105,9 +103,8 @@ export function ProductFiles({ store, onChanged }: ProductFilesProps) {
         />
       </View>
       <Text style={ui.muted}>
-        Template menyertakan kolom foto opsional berupa data JPEG base64, maksimal 100 KB per foto.
-        Foto kosong mempertahankan foto lama. File import maksimal 32 MB. Ekspor produk menyertakan
-        foto yang tersimpan.
+        CSV produk hanya berisi kode, nama, kategori, barcode, satuan, dan harga. Kolom foto pada
+        CSV lama diabaikan dan tidak disimpan. File import maksimal 32 MB.
       </Text>
       {!!message && <Text style={ui.muted}>{message}</Text>}
       {preview && (
@@ -124,8 +121,8 @@ export function ProductFiles({ store, onChanged }: ProductFilesProps) {
                 <Text style={ui.muted}>
                   Kode produk menjadi identitas pembaruan. Barcode kosong mengikuti kode. Harga
                   harus angka Rupiah bulat tanpa pemisah. Produk nonaktif yang diperbarui tetap
-                  nonaktif. CSV lama tanpa kolom foto tetap didukung. Foto kosong tidak menghapus
-                  foto lama. Tidak ada perubahan sampai import dikonfirmasi.
+                  nonaktif. Kolom foto pada CSV lama diabaikan. Tidak ada perubahan sampai import
+                  dikonfirmasi.
                 </Text>
                 {preview.result.errors.map((error, i) => (
                   <Text key={i} style={ui.muted}>
@@ -151,14 +148,6 @@ export function ProductFiles({ store, onChanged }: ProductFilesProps) {
             }
             renderItem={({ item }) => (
               <Card>
-                {!!item.photo && (
-                  <Image
-                    source={{ uri: item.photo }}
-                    accessibilityLabel={`Foto ${item.name}`}
-                    resizeMode="contain"
-                    style={{ width: 72, height: 72, borderRadius: 10 }}
-                  />
-                )}
                 <Text style={ui.heading}>{item.name}</Text>
                 <Text style={ui.muted}>
                   {item.code} · {item.category} · {item.unit}

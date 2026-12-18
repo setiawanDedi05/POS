@@ -831,71 +831,117 @@ test('recent sales stay ordered by creation and expose current debt/cancellation
   native.close();
 });
 
-test('product CSV includes photos and restores photo settings beyond the ordinary text limit', () => {
-  const source = fixture().store;
-  // Opaque image bytes exercise serialization; rendering is outside this storage test.
-  const photo = `data:image/jpeg;base64,${Buffer.alloc(2048).toString('base64')}`;
-  const id = source.saveProduct(
-    {
-      code: 'PHOTO',
-      name: 'Produk foto',
-      category: 'Umum',
-      barcode: null,
-      unit: 'pcs',
-      price: 5000,
-      active: 1,
-    },
-    photo,
-  );
-  assert.equal(parseCsv(templateCsv())[0].at(-1), 'foto');
-  const exported = productCsv(source.products(), (productId) =>
-    source.setting(`productPhoto:${productId}`),
-  );
-  assert.deepEqual(previewProducts(exported, []).errors, []);
-  const target = fixture().store;
-  importProducts(target, exported);
-  const imported = target.products()[0];
-  assert.equal(target.setting(`productPhoto:${imported.id}`), photo);
-  const restored = fixture().store;
-  restored.replaceSnapshot(target.snapshot());
-  assert.equal(restored.setting(`productPhoto:${imported.id}`), photo);
-  importProducts(
-    source,
-    'kode_produk,nama,kategori,barcode,satuan,harga_jual\nPHOTO,Produk foto,Umum,,pcs,6000',
-  );
-  assert.equal(source.setting(`productPhoto:${id}`), photo);
-  importProducts(
-    source,
-    csv([
-      ['kode_produk', 'nama', 'kategori', 'barcode', 'satuan', 'harga_jual', 'foto'],
-      ['PHOTO', 'Produk foto', 'Umum', '', 'pcs', 7000, ''],
-    ]),
-  );
-  assert.equal(source.setting(`productPhoto:${id}`), photo);
-});
-
-test('invalid photo prevents the entire product import without altering existing rows or photos', () => {
-  const store = fixture().store;
-  const id = store.saveProduct(
-    {
-      code: 'KEEP-PHOTO',
-      name: 'Tetap',
-      category: 'Umum',
-      barcode: null,
-      unit: 'pcs',
-      price: 1000,
-      active: 1,
-    },
+test('version 4 migration removes photo settings only and is idempotent', () => {
+  const { store } = fixture();
+  const saleId = store.checkout('photo-migration', cart(), null, 100000, 'Tunai');
+  store.setSetting('storeName', 'Toko tetap');
+  store.db.runSync(
+    'INSERT INTO settings VALUES (?,?)',
+    'productPhoto:legacy',
     'data:image/jpeg;base64,YQ==',
   );
+  store.db.execSync('PRAGMA user_version=4');
+  const before = store.snapshot();
+  store.init();
+  store.init();
+  assert.equal(store.setting('productPhoto:legacy'), '');
+  assert.equal(store.setting('storeName'), 'Toko tetap');
+  const after = store.snapshot();
+  assert.equal(after.version, 5);
+  assert.deepEqual(after.tables, {
+    ...before.tables,
+    settings: before.tables.settings.filter((row) => row.key !== 'productPhoto:legacy'),
+  });
+  assert.equal(store.sale(saleId).total, 100000);
+  assert.throws(() => store.setSetting('productPhoto:new', 'anything'), /tidak digunakan/);
+});
+
+test('version 4 restore discards validated legacy photos without mutating the backup', () => {
+  const source = fixture().store;
+  source.checkout('photo-restore', cart(), null, 100000, 'Tunai');
+  const backup = source.snapshot();
+  backup.version = 4;
+  backup.tables.settings.push({
+    key: 'productPhoto:old',
+    value: `data:image/jpeg;base64,${Buffer.alloc(2048).toString('base64')}`,
+  });
+  const original = JSON.stringify(backup);
+  const target = fixture().store;
+  target.replaceSnapshot(backup);
+  assert.equal(target.setting('productPhoto:old'), '');
+  assert.deepEqual(target.snapshot().tables, source.snapshot().tables);
+  assert.equal(JSON.stringify(backup), original);
+});
+
+test('corrupt legacy photo does not bypass restore validation or replace existing data', () => {
+  const target = fixture().store;
+  target.setSetting('storeName', 'Jangan diganti');
+  const before = target.snapshot();
+  const invalid = fixture().store.snapshot();
+  invalid.version = 4;
+  invalid.tables.settings.push({ key: 'productPhoto:old', value: 'https://invalid/photo.jpg' });
+  assert.throws(() => target.replaceSnapshot(invalid), /Foto produk/);
+  assert.deepEqual(target.snapshot(), before);
+});
+
+test('legacy CSV photo column is ignored and exports do not contain photos', () => {
+  const store = fixture().store;
+  const text = csv([
+    ['kode_produk', 'nama', 'kategori', 'barcode', 'satuan', 'harga_jual', 'foto'],
+    [
+      'OLD',
+      'Produk lama',
+      'Umum',
+      '',
+      'pcs',
+      5000,
+      `data:image/jpeg;base64,${Buffer.alloc(2048).toString('base64')}`,
+    ],
+  ]);
+  assert.throws(() => parseCsv(text), /CSV terlalu besar/);
+  const preview = previewProducts(text, []);
+  assert.deepEqual(preview.errors, []);
+  assert.equal('photo' in preview.products[0], false);
+  importProducts(store, text);
+  assert.equal(store.products()[0].price, 5000);
+  assert.equal(
+    store.db.getAllSync('SELECT key FROM settings WHERE key LIKE ?', 'productPhoto:%').length,
+    0,
+  );
+  assert.equal(parseCsv(templateCsv())[0].length, 6);
+  const exported = productCsv(store.products());
+  assert.equal(parseCsv(exported)[0].includes('foto'), false);
+  assert.equal(exported.includes('base64'), false);
+});
+
+test('invalid product CSV remains atomic even when an ignored photo column is present', () => {
+  const store = fixture().store;
   const before = store.snapshot();
   const text = csv([
     ['kode_produk', 'nama', 'kategori', 'barcode', 'satuan', 'harga_jual', 'foto'],
-    ['KEEP-PHOTO', 'Berubah', 'Umum', '', 'pcs', 9000, 'data:image/jpeg;base64,Yg=='],
-    ['NEW-PHOTO', 'Baru', 'Umum', '', 'pcs', 2000, 'https://example.invalid/photo.jpg'],
+    ['ONE', 'Satu', 'Umum', '', 'pcs', 1000, 'ignored'],
+    ['TWO', 'Dua', 'Umum', '', 'pcs', -2000, 'ignored'],
   ]);
-  assert.equal(previewProducts(text, store.products()).errors.length, 1);
-  assert.throws(() => importProducts(store, text), /Foto produk/);
-  assert.deepEqual(store.snapshot().tables, before.tables);
-  assert.equal(store.setting(`productPhoto:${id}`), 'data:image/jpeg;base64,YQ==');
+  assert.throws(() => importProducts(store, text));
+  assert.deepEqual(store.snapshot(), before);
+});
+
+test('photo cleanup migration rolls back its changes and schema version on failure', () => {
+  const { store } = fixture();
+  store.db.runSync(
+    'INSERT INTO settings VALUES (?,?)',
+    'productPhoto:keep-until-success',
+    'data:image/jpeg;base64,YQ==',
+  );
+  store.db.execSync(`PRAGMA user_version=4;
+    CREATE TRIGGER fail_photo_cleanup BEFORE DELETE ON settings BEGIN SELECT RAISE(ABORT, 'test failure'); END;`);
+  assert.throws(() => store.init(), /test failure/);
+  assert.equal(
+    store.db.getFirstSync<{ user_version: number }>('PRAGMA user_version')?.user_version,
+    4,
+  );
+  assert.equal(store.setting('productPhoto:keep-until-success'), 'data:image/jpeg;base64,YQ==');
+  store.db.execSync('DROP TRIGGER fail_photo_cleanup');
+  store.init();
+  assert.equal(store.setting('productPhoto:keep-until-success'), '');
 });

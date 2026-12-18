@@ -17,8 +17,6 @@ export interface DeviceAPI {
   printReceipt(address: string, lines: string[]): Promise<void>;
   shareReceipt(lines: string[], format: 'pdf' | 'png'): Promise<void>;
   newId(): string;
-  captureProductPhoto(): Promise<string | null>;
-  pickProductPhoto(): Promise<string | null>;
   pickPackagingText(): Promise<string | null>;
   pickTextFile(maxBytes: number): Promise<string | null>;
   saveTextFile(name: string, mime: string, text: string): Promise<boolean>;

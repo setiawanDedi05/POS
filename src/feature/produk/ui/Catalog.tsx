@@ -30,7 +30,6 @@ import { Barcode } from './Barcode';
 import { CategoryPicker } from './CategoryPicker';
 import { ProductBarcodePrint } from './ProductBarcodePrint';
 import { ProductCard } from './ProductCard';
-import { ProductDetailPhoto } from './ProductDetailPhoto';
 import { ProductFiles } from './ProductFiles';
 import { ProductForm } from './ProductForm';
 
@@ -57,17 +56,6 @@ export function Catalog({ store, revision, onChanged, onBack, onCashier }: Catal
   // Refresh snapshots after writes or foreground refresh, not modal state changes.
   const products = useMemo(() => store.products(search, all), [store, search, all, revision]);
   const categories = useMemo(() => store.categories(), [store, revision]);
-  const photoIds = useMemo(() => store.productPhotoIds(), [store, revision]);
-  const photoCache = useMemo(() => new Map<string, string>(), [store, revision]);
-  function productPhoto(id: string) {
-    if (!photoIds.has(id)) {
-      return '';
-    }
-    if (!photoCache.has(id)) {
-      photoCache.set(id, store.setting(`productPhoto:${id}`));
-    }
-    return photoCache.get(id) ?? '';
-  }
   const [category, setCategory] = useState<string | null>(null);
   const [pickCategory, setPickCategory] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -308,7 +296,6 @@ export function Catalog({ store, revision, onChanged, onBack, onCashier }: Catal
                 <ProductCard
                   product={item}
                   index={index}
-                  photo={productPhoto(item.id)}
                   width={columnWidth}
                   selected={actions === item.id}
                   onSelect={selectProduct}
@@ -379,7 +366,6 @@ export function Catalog({ store, revision, onChanged, onBack, onCashier }: Catal
       {detail && (
         <Sheet title="Detail produk" onClose={() => setDetail(undefined)}>
           <Page>
-            <ProductDetailPhoto photo={productPhoto(detail.id)} name={detail.name} />
             <Text style={ui.title}>{detail.name}</Text>
             <Text style={ui.price}>{rupiah(detail.price)}</Text>
             <Text style={ui.text}>Kategori: {detail.category}</Text>

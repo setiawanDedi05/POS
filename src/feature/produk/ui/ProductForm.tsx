@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Switch, Text, View } from 'react-native';
-import Device from '../../../shared/adapters/PosDevice';
-import { captureProductPhoto } from '../../../shared/adapters/camera';
+import { Switch, Text, View } from 'react-native';
 import type { Store } from '../../../shared/data/store';
 import { nominal } from '../../../shared/domain/money';
 import type { Product } from '../../../shared/domain/types';
@@ -9,7 +7,6 @@ import { AppAlert as Alert } from '../../../shared/ui/AppAlert';
 import { Button } from '../../../shared/ui/Button';
 import { CurrencyField } from '../../../shared/ui/CurrencyField';
 import { Field } from '../../../shared/ui/Field';
-import { Icon } from '../../../shared/ui/Icon';
 import { OptionField } from '../../../shared/ui/OptionField';
 import { Page } from '../../../shared/ui/Page';
 import { Sheet } from '../../../shared/ui/Sheet';
@@ -30,7 +27,6 @@ type ProductFormProps = {
 
 export function ProductForm(props: ProductFormProps) {
   const [ready, setReady] = useState(false);
-  const [busy, setBusy] = useState(false);
   useEffect(() => {
     // Let the sheet and loading indicator paint before reading the catalog.
     let secondFrame = 0;
@@ -43,12 +39,8 @@ export function ProductForm(props: ProductFormProps) {
     };
   }, []);
   return (
-    <Sheet
-      title={props.product ? 'Ubah produk' : 'Tambah produk'}
-      onClose={props.onClose}
-      busy={busy}
-    >
-      {ready ? <ProductFormContent {...props} onBusy={setBusy} /> : <ProductFormLoading />}
+    <Sheet title={props.product ? 'Ubah produk' : 'Tambah produk'} onClose={props.onClose}>
+      {ready ? <ProductFormContent {...props} /> : <ProductFormLoading />}
     </Sheet>
   );
 }
@@ -59,40 +51,8 @@ function ProductFormContent({
   initialCategory,
   onClose,
   onSaved,
-  onBusy,
-}: ProductFormProps & { onBusy: (busy: boolean) => void }) {
+}: ProductFormProps) {
   const { colors, ui } = useTheme();
-  const [photo, setPhoto] = useState(() =>
-    product ? store.setting(`productPhoto:${product.id}`) : '',
-  );
-  const [pickingPhoto, setPickingPhoto] = useState(false);
-  const [photoSource, setPhotoSource] = useState(false);
-  const photoLock = useRef(false);
-  async function pickPhoto(source: 'camera' | 'gallery') {
-    if (photoLock.current) {
-      return;
-    }
-    photoLock.current = true;
-    setPickingPhoto(true);
-    onBusy(true);
-    try {
-      if (source === 'gallery' && typeof Device?.pickProductPhoto !== 'function') {
-        throw new Error(
-          'Pemilih foto belum tersedia di APK ini. Build dan pasang ulang APK terbaru tanpa menghapus data aplikasi. Reload Metro saja belum cukup.',
-        );
-      }
-      const value = await (source === 'camera' ? captureProductPhoto() : Device.pickProductPhoto());
-      if (value) {
-        setPhoto(value);
-      }
-    } catch (e) {
-      showError(e);
-    } finally {
-      photoLock.current = false;
-      setPickingPhoto(false);
-      onBusy(false);
-    }
-  }
   const [manualCode, setCode] = useState<string | null>(product?.code ?? null);
   const [name, setName] = useState(product?.name ?? '');
   const [category, setCategory] = useState(product?.category ?? initialCategory ?? 'Umum');
@@ -123,24 +83,21 @@ function ProductFormContent({
   );
   const saving = useRef(false);
   function save() {
-    if (saving.current || photoLock.current || conflict) {
+    if (saving.current || conflict) {
       return;
     }
     saving.current = true;
     try {
-      store.saveProduct(
-        {
-          id: product?.id,
-          code: manualCode ?? '',
-          name,
-          category,
-          barcode: manualBarcode,
-          unit,
-          price: nominal(price),
-          active: active ? 1 : 0,
-        },
-        photo,
-      );
+      store.saveProduct({
+        id: product?.id,
+        code: manualCode ?? '',
+        name,
+        category,
+        barcode: manualBarcode,
+        unit,
+        price: nominal(price),
+        active: active ? 1 : 0,
+      });
       onSaved();
       onClose();
     } catch (e) {
@@ -165,57 +122,6 @@ function ProductFormContent({
   return (
     <>
       <Page>
-        <View
-          style={{
-            padding: 16,
-            gap: 12,
-            borderRadius: 18,
-            backgroundColor: colors.lavender,
-            alignItems: 'center',
-          }}
-        >
-          {photo ? (
-            <Image
-              source={{ uri: photo }}
-              accessibilityLabel="Foto produk"
-              resizeMode="contain"
-              style={{ width: 120, height: 120, borderRadius: 12, backgroundColor: colors.paper }}
-            />
-          ) : (
-            <View
-              style={{
-                width: 100,
-                height: 100,
-                borderRadius: 16,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: colors.paper,
-              }}
-            >
-              <Icon name="package" size={40} />
-            </View>
-          )}
-          <Text style={ui.muted}>Foto produk (opsional)</Text>
-          <View style={ui.wrap}>
-            <Button
-              icon="packagePlus"
-              loading={pickingPhoto}
-              title={pickingPhoto ? 'Memilih foto…' : photo ? 'Ganti foto' : 'Pilih foto'}
-              variant="secondary"
-              disabled={pickingPhoto}
-              onPress={() => setPhotoSource(true)}
-            />
-            {!!photo && (
-              <Button
-                icon="trash"
-                title="Hapus foto"
-                variant="danger"
-                disabled={pickingPhoto}
-                onPress={() => setPhoto('')}
-              />
-            )}
-          </View>
-        </View>
         <Text accessibilityRole="header" style={ui.heading}>
           Info produk
         </Text>
@@ -298,40 +204,8 @@ function ProductFormContent({
             onValueChange={setActive}
           />
         </View>
-        <Button
-          icon="check"
-          title="Simpan produk"
-          disabled={!!conflict || pickingPhoto}
-          onPress={submit}
-        />
+        <Button icon="check" title="Simpan produk" disabled={!!conflict} onPress={submit} />
       </Page>
-      {photoSource && (
-        <Sheet title="Foto produk" onClose={() => setPhotoSource(false)}>
-          <Page>
-            <Text style={ui.muted}>
-              Pilih sumber foto kemasan. Usahakan satu produk memenuhi gambar.
-            </Text>
-            <Button
-              icon="camera"
-              title="Ambil dari kamera"
-              variant="secondary"
-              onPress={() => {
-                setPhotoSource(false);
-                void pickPhoto('camera');
-              }}
-            />
-            <Button
-              icon="package"
-              title="Pilih dari galeri"
-              variant="secondary"
-              onPress={() => {
-                setPhotoSource(false);
-                void pickPhoto('gallery');
-              }}
-            />
-          </Page>
-        </Sheet>
-      )}
     </>
   );
 }

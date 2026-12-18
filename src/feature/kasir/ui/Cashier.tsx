@@ -1,13 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  BackHandler,
-  FlatList,
-  Image,
-  Pressable,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { BackHandler, FlatList, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { scanProductBarcode } from '../../../shared/adapters/camera';
 import type { Store } from '../../../shared/data/store';
 import { rupiah } from '../../../shared/domain/money';
@@ -240,16 +232,7 @@ export function Cashier({ store, cart, onCart, checkoutKey, onComplete, onChange
                 onPress={() => setSwipe(swipe === item.key ? undefined : item.key)}
                 style={cashierStyles.thumbnail}
               >
-                {item.productId && store.setting(`productPhoto:${item.productId}`) ? (
-                  <Image
-                    source={{ uri: store.setting(`productPhoto:${item.productId}`) }}
-                    accessibilityLabel={`Foto ${item.name}`}
-                    resizeMode="contain"
-                    style={{ width: 44, height: 52, borderRadius: 8 }}
-                  />
-                ) : (
-                  <Icon name="package" size={30} color={colors.primary} />
-                )}
+                <Icon name="package" size={30} color={colors.primary} />
               </Pressable>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text numberOfLines={2} style={cashierStyles.name}>

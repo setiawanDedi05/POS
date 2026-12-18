@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 export const UNIT_SCHEMA =
   'CREATE TABLE IF NOT EXISTS units (name TEXT PRIMARY KEY CHECK(length(trim(name))>0 AND length(name)<=40)); CREATE INDEX IF NOT EXISTS sales_cancel_day ON sales(cancel_day); CREATE INDEX IF NOT EXISTS sale_items_sale ON sale_items(sale_id);';
 // Baseline v1; Store.init applies the incremental migrations after creation.

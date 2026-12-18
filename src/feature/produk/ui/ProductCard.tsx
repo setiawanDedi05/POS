@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { rupiah } from '../../../shared/domain/money';
 import type { Product } from '../../../shared/domain/types';
 import { useTheme } from '../../../shared/ui/ThemeProvider';
@@ -7,7 +7,6 @@ import { useTheme } from '../../../shared/ui/ThemeProvider';
 type ProductCardProps = {
   product: Product;
   index: number;
-  photo: string;
   width: number;
   selected: boolean;
   onSelect: (product: Product) => void;
@@ -15,7 +14,6 @@ type ProductCardProps = {
 export const ProductCard = memo(function ProductCard({
   product,
   index,
-  photo,
   width,
   selected,
   onSelect,
@@ -41,56 +39,41 @@ export const ProductCard = memo(function ProductCard({
         pressed && ui.pressed,
       ]}
     >
-      {photo ? (
-        <Image
-          source={{ uri: photo }}
-          accessibilityLabel={`Foto ${product.name}`}
-          resizeMode="contain"
+      <View
+        style={{
+          width: 76,
+          maxWidth: '100%',
+          height: 78,
+          borderRadius: 3,
+          padding: 5,
+          alignSelf: 'center',
+          justifyContent: 'center',
+          backgroundColor: [
+            '#F6D747',
+            '#EFA732',
+            '#F3BD51',
+            '#AF87EF',
+            '#DF443F',
+            '#8D4931',
+            '#8BC650',
+            '#DC9141',
+            '#E3B444',
+          ][index % 9],
+        }}
+      >
+        <Text
+          numberOfLines={2}
           style={{
-            width: 76,
-            maxWidth: '100%',
-            height: 78,
-            borderRadius: 5,
-            alignSelf: 'center',
-          }}
-        />
-      ) : (
-        <View
-          style={{
-            width: 76,
-            maxWidth: '100%',
-            height: 78,
-            borderRadius: 3,
-            padding: 5,
-            alignSelf: 'center',
-            justifyContent: 'center',
-            backgroundColor: [
-              '#F6D747',
-              '#EFA732',
-              '#F3BD51',
-              '#AF87EF',
-              '#DF443F',
-              '#8D4931',
-              '#8BC650',
-              '#DC9141',
-              '#E3B444',
-            ][index % 9],
+            fontSize: 10,
+            lineHeight: 13,
+            fontWeight: '700',
+            color: '#FFFFFF',
+            includeFontPadding: false,
           }}
         >
-          <Text
-            numberOfLines={2}
-            style={{
-              fontSize: 10,
-              lineHeight: 13,
-              fontWeight: '700',
-              color: '#FFFFFF',
-              includeFontPadding: false,
-            }}
-          >
-            {product.name.split(/\s+/)[0]}
-          </Text>
-        </View>
-      )}
+          {product.name.split(/\s+/)[0]}
+        </Text>
+      </View>
       <Text
         numberOfLines={2}
         style={{

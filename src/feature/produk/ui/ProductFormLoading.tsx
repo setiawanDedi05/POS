@@ -33,27 +33,6 @@ export function ProductFormLoading() {
           </Text>
         </View>
         <View importantForAccessibility="no-hide-descendants" style={{ gap: 24 }}>
-          <View
-            style={{
-              alignItems: 'center',
-              paddingVertical: 20,
-              gap: 12,
-              backgroundColor: colors.paper,
-              borderRadius: 16,
-            }}
-          >
-            <View
-              style={{
-                width: 100,
-                height: 100,
-                borderRadius: 16,
-                backgroundColor: colors.lavender,
-              }}
-            />
-            <View
-              style={{ width: 120, height: 12, borderRadius: 6, backgroundColor: colors.border }}
-            />
-          </View>
           {[0, 1, 2].map((field) => (
             <View key={field} style={{ gap: 10 }}>
               <View
