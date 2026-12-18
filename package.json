@@ -22,6 +22,10 @@
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "eslint": "10.16.0",
+    "eslint-config-prettier": "10.2.0",
+    "husky": "9.1.7",
+    "lint-staged": "16.2.7",
+    "prettier": "3.10.3",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0"
@@ -30,14 +34,20 @@
     "start": "react-native start",
     "android": "node scripts/android.mjs run",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings=0",
     "test": "tsx --test tests/*.test.ts",
     "build:android": "node scripts/android.mjs build",
     "bundle:android": "react-native bundle --platform android --dev false --entry-file index.js --bundle-output /private/tmp/pos-android.bundle --assets-dest /private/tmp/pos-android-assets",
     "test:android": "node scripts/android.mjs test",
     "build:qa": "node scripts/android.mjs qa",
     "build:offline": "node scripts/android.mjs build -Pstandalone=true",
-    "build:qa:offline": "node scripts/android.mjs qa -Pstandalone=true -PqaSuffix=.qatest"
+    "build:qa:offline": "node scripts/android.mjs qa -Pstandalone=true -PqaSuffix=.qatest",
+    "prepare": "husky",
+    "format": "prettier --write \"{src,tests,scripts}/**/*.{ts,tsx,js,mjs,cjs}\" App.tsx index.js \"*.config.{js,mjs,cjs}\" app.json tsconfig.json package.json .prettierrc.json \".vscode/*.json\"",
+    "format:check": "prettier --check \"{src,tests,scripts}/**/*.{ts,tsx,js,mjs,cjs}\" App.tsx index.js \"*.config.{js,mjs,cjs}\" app.json tsconfig.json package.json .prettierrc.json \".vscode/*.json\"",
+    "lint:fix": "eslint . --fix --max-warnings=0",
+    "precommit": "lint-staged --concurrent false --hide-unstaged",
+    "check": "npm run format:check && npm run lint && npm run typecheck"
   },
   "private": true,
   "engines": {
