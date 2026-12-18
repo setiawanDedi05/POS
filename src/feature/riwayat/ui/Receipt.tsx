@@ -123,6 +123,7 @@ export function Receipt({ store, id, original = false }: ReceiptProps) {
             />
             <Button
               icon="printer"
+              loading={busy}
               title={busy ? 'Memproses…' : address ? 'Cetak struk' : 'Pilih printer untuk cetak'}
               disabled={busy}
               onPress={address ? confirmPrint : choose}

@@ -275,6 +275,7 @@ export function Backup({ store, onChanged, onRestored, onClose }: BackupProps) {
               />
             </View>
             <Button
+              loading={busy}
               title={busy ? 'Memproses…' : 'Lanjutkan restore'}
               variant="danger"
               disabled={busy || !accepted}

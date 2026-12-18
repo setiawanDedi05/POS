@@ -1,6 +1,6 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import type { TextInput } from 'react-native';
-import { Pressable, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Switch, Text, View } from 'react-native';
 import type { Store } from '../../../shared/data/store';
 import { rupiah } from '../../../shared/domain/money';
 import type { CartItem, Method } from '../../../shared/domain/types';
@@ -326,6 +326,7 @@ export function PaymentForm({
             (!canSave || busy) && ui.disabled,
           ]}
         >
+          {busy && <ActivityIndicator color="#FFFFFF" />}
           <Text style={paymentStyles.submitText}>
             {busy ? 'Menyimpan…' : 'Selesaikan transaksi'}
           </Text>

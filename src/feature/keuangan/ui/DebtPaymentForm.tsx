@@ -148,6 +148,7 @@ export function DebtPaymentForm({ store, customerId, onChanged, onClose }: DebtP
         )}
         <Button
           icon="check"
+          loading={busy}
           title={busy ? 'Menyimpan…' : 'Simpan pembayaran'}
           disabled={!canSave}
           onPress={() =>

@@ -83,6 +83,7 @@ export function Reports({ store, onSale }: ReportsProps) {
           <Text style={[ui.title, { fontSize: 22 }]}>Laporan</Text>
           <Button
             icon="download"
+            loading={busy}
             title={busy ? 'Menyimpan…' : 'Ekspor CSV'}
             disabled={!report || busy}
             variant="secondary"

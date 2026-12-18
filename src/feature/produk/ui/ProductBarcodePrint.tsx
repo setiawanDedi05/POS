@@ -238,6 +238,7 @@ export function ProductBarcodePrint({
         />
         <Button
           icon="printer"
+          loading={busy}
           title={busy ? 'Mengirim label…' : address ? 'Cetak barcode' : 'Pilih printer untuk cetak'}
           disabled={busy || !!error}
           onPress={address ? confirm : choose}

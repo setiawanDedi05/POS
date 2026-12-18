@@ -42,7 +42,7 @@ export const createStyles = (colors: ThemeColors) =>
       backgroundColor: colors.primary,
       borderWidth: 1,
       borderColor: colors.primary,
-      borderRadius: 10,
+      borderRadius: 12,
       minHeight: 48,
       minWidth: 48,
       paddingHorizontal: 12,
@@ -50,7 +50,7 @@ export const createStyles = (colors: ThemeColors) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 6,
+      gap: 8,
       flexShrink: 1,
     },
     buttonText: {

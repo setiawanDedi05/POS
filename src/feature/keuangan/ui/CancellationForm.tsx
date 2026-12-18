@@ -134,6 +134,7 @@ export function CancellationForm({ store, id, kind, onChanged, onClose }: Cancel
         {already && <Text style={ui.error}>Catatan ini sudah dibatalkan.</Text>}
         <Button
           icon="check"
+          loading={busy}
           title={busy ? 'Menyimpan…' : 'Konfirmasi pembatalan'}
           variant="danger"
           disabled={!canSave}
