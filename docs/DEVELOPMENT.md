@@ -52,3 +52,19 @@ Ambil token lewat `useTheme()` dari `src/shared/ui/ThemeProvider.tsx`. `ui` juga
 Setting yang disimpan hanya `primaryColor`. `primaryInk` merupakan shade lebih gelap; `lavender` dan `primaryMuted` diturunkan dari warna yang sama. Kontras minimum 4.5:1 terhadap tulisan putih mengikuti [WCAG G18](https://www.w3.org/WAI/WCAG21/Techniques/general/G18). Warna terlalu terang ditolak oleh form. Warna semantik dan tinta cetak tidak berubah.
 
 Provider tidak memakai key berdasarkan warna, sehingga pergantian tema memperbarui consumer tanpa me-remount shell. Tema dimuat saat database siap sebelum login ditampilkan dan disesuaikan kembali setelah restore. Backup lama tanpa setting memakai ungu default.
+
+### Loading saat membuka layar
+
+- Gunakan `LoadingState` untuk indikator bertema dengan label proses dan placeholder yang ramah aksesibilitas.
+- Gunakan `DeferredContent` di luar komponen yang membaca SQLite atau menyiapkan daftar/grafik berat. Komponen anak baru dipasang setelah dua frame; menaruh query di parent tetap akan memblokir indikator.
+- Gunakan `DeferredSheet` untuk menyiapkan layar sheet yang memiliki komponen `Sheet` sendiri. Untuk form dengan shell `Sheet` yang sudah terpisah dari isinya, letakkan `DeferredContent` di dalam shell, seperti `ProductForm`.
+- Boundary halaman hanya berganti saat navigasi. Jangan memakai revision, warna tema, teks pencarian, atau isi keranjang sebagai key boundary: remount dapat membuang state form.
+- Loading ini memberi kesempatan indikator tampil sebelum pekerjaan sinkron; tidak memindahkan SQLite atau render ke background thread. Operasi simpan/perangkat tetap memakai status busy dan pencegahan ketukan ganda milik alurnya.
+
+Skenario UI manual untuk perubahan loading (belum diverifikasi di perangkat):
+
+1. Buka aplikasi, pindah Beranda/Produk/Riwayat/Laporan/Pelanggan/Kasbon; indikator tampil sebelum isi, lalu daftar dapat dipakai.
+2. Buka pemilih produk, pelanggan, kategori, detail transaksi/pembayaran, cetak barcode, suara, dan scan kemasan. Tutup segera saat loading; layar tidak terbuka lagi sendiri.
+3. Isi keranjang, pindah tab, kembali ke Kasir. Isi dan total keranjang tetap sama. Buka pembayaran dan kembali tanpa menyimpan; tidak ada transaksi baru.
+4. Isi form produk, tunggu refresh berkala atau aplikasi kembali aktif. Form tidak kosong. Ganti tema pada layar yang tersedia; warna loading mengikuti tema.
+5. Buka grafik laporan, tutup sebelum siap, lalu buka ulang. Grafik tidak muncul sendiri setelah ditutup.

@@ -138,3 +138,10 @@ Backend, sinkronisasi, banyak kasir aktif bersama, akun online, stok, supplier, 
 Katalog menyediakan cetak label produk berisi nama, harga/satuan, CODE128 serta nilai barcode. Jumlah 1–20 per pengiriman. Gunakan barcode tersimpan atau kode produk untuk data lama tanpa barcode. Konflik identitas dan barcode yang tidak cukup lebar pada printer ditolak. Target thermal 58 mm/384 dot Bluetooth Classic SPP ESC/POS, mengikuti pairing Android. Cetak tidak mengubah katalog, transaksi maupun kasbon. Kegagalan dapat menghasilkan cetak sebagian; pengguna memeriksa kertas sebelum mengulang. Dukungan model dan keterbacaan fisik perlu pengujian perangkat.
 
 Cetak beberapa produk tersedia melalui **Produk → Cetak barcode banyak produk**. Cari dan pilih produk, isi jumlah 1–20 per produk, maksimal total 100 label. Pencarian tidak menghapus pilihan. Semua label dan identitas barcode divalidasi sebelum pengiriman pertama. Produk dikirim berurutan; kegagalan menghentikan antrean dan menyebutkan produk serta jumlah label sebelumnya yang sudah dikirim. Periksa hasil sebagian sebelum mengulang. Pilihan/jumlah label tidak disimpan ke katalog atau transaksi.
+
+### Penambahan produk melalui OCR
+
+- Form tambah produk menyediakan scan kamera dan foto galeri dengan OCR offline.
+- Kasir memilih baris teks sebagai nama dan nominal sebagai harga jual, lalu memeriksa atau mengedit form sebelum menyimpan.
+- OCR tidak menyimpan produk otomatis, tidak menebak harga dari ukuran/berat, dan tidak mengubah katalog ketika scan dibatalkan.
+- Kategori, satuan, kode otomatis, barcode, dan validasi duplikasi mengikuti form produk yang ada.
